@@ -1,0 +1,416 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * Keep every @import in this top block. Web fonts load via <link> in src/routes/__root.tsx.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ICHHA design system — a theatre built from carved wood, antique brass,
+ * crimson velvet, parchment and amber light. Single (dark) theme.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 1px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 1px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* ICHHA materials */
+  --color-brass: var(--brass);
+  --color-brass-light: var(--brass-light);
+  --color-brass-deep: var(--brass-deep);
+  --color-velvet: var(--velvet);
+  --color-velvet-light: var(--velvet-light);
+  --color-velvet-deep: var(--velvet-deep);
+  --color-wood: var(--wood);
+  --color-wood-deep: var(--wood-deep);
+  --color-parchment: var(--parchment);
+  --color-parchment-deep: var(--parchment-deep);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ivory: var(--ivory);
+  --color-amber: var(--amber);
+  --color-night: var(--night);
+  --color-game: var(--game);
+
+  --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --font-serif: "Cormorant Garamond", "Cormorant", Georgia, serif;
+  --font-body: "Spectral", Georgia, serif;
+}
+
+:root {
+  --radius: 2px;
+
+  --night: oklch(0.11 0.01 40);
+  --wood: oklch(0.22 0.035 45);
+  --wood-deep: oklch(0.15 0.025 40);
+  --brass: oklch(0.73 0.11 78);
+  --brass-light: oklch(0.88 0.09 85);
+  --brass-deep: oklch(0.48 0.09 65);
+  --velvet: oklch(0.38 0.15 25);
+  --velvet-light: oklch(0.52 0.18 28);
+  --velvet-deep: oklch(0.2 0.08 22);
+  --parchment: oklch(0.9 0.04 82);
+  --parchment-deep: oklch(0.8 0.06 75);
+  --ink: oklch(0.24 0.03 45);
+  --ink-soft: oklch(0.38 0.035 50);
+  --ivory: oklch(0.93 0.025 82);
+  --amber: oklch(0.8 0.14 70);
+  --game: oklch(0.78 0.08 190);
+
+  --background: var(--night);
+  --foreground: var(--ivory);
+  --card: var(--wood-deep);
+  --card-foreground: var(--ivory);
+  --popover: var(--wood-deep);
+  --popover-foreground: var(--ivory);
+  --primary: var(--brass);
+  --primary-foreground: oklch(0.16 0.02 40);
+  --secondary: var(--velvet);
+  --secondary-foreground: var(--ivory);
+  --muted: oklch(0.19 0.02 40);
+  --muted-foreground: oklch(0.74 0.035 75);
+  --accent: var(--velvet-light);
+  --accent-foreground: var(--ivory);
+  --destructive: oklch(0.6 0.2 27);
+  --destructive-foreground: var(--ivory);
+  --border: oklch(0.73 0.11 78 / 0.28);
+  --input: oklch(0.73 0.11 78 / 0.35);
+  --ring: var(--brass);
+  --chart-1: var(--brass);
+  --chart-2: var(--velvet-light);
+  --chart-3: var(--game);
+  --chart-4: var(--amber);
+  --chart-5: var(--parchment-deep);
+  --sidebar: var(--wood-deep);
+  --sidebar-foreground: var(--ivory);
+  --sidebar-primary: var(--brass);
+  --sidebar-primary-foreground: oklch(0.16 0.02 40);
+  --sidebar-accent: var(--wood);
+  --sidebar-accent-foreground: var(--ivory);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--brass);
+
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ease-curtain: cubic-bezier(0.66, 0, 0.3, 1);
+  --ease-soft: cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    scroll-behavior: smooth;
+    background: var(--night);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* film grain: static, very quiet */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    background-image: var(--noise);
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+  }
+  ::selection {
+    background: oklch(0.73 0.11 78 / 0.35);
+    color: var(--ivory);
+  }
+  :focus-visible {
+    outline: 1px solid var(--brass-light);
+    outline-offset: 3px;
+  }
+  html.locked,
+  html.locked body {
+    overflow: hidden;
+  }
+}
+
+/* ---------- materials ---------- */
+
+@utility wood {
+  background-color: var(--wood-deep);
+  background-image:
+    linear-gradient(180deg, oklch(0 0 0 / 0.15), oklch(0 0 0 / 0.45)),
+    repeating-linear-gradient(90deg, oklch(0 0 0 / 0.2) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.025) 0 1px, transparent 1px 29px),
+    var(--noise);
+}
+
+@utility parchment {
+  color: var(--ink);
+  background-color: var(--parchment);
+  background-image:
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, oklch(0.55 0.08 60 / 0.35) 100%),
+    var(--noise);
+  box-shadow:
+    inset 0 0 0 1px oklch(0.55 0.08 60 / 0.35),
+    inset 0 0 70px oklch(0.5 0.08 55 / 0.25),
+    0 40px 80px -30px oklch(0 0 0 / 0.85);
+}
+
+@utility brass-text {
+  background: linear-gradient(180deg, var(--brass-light) 0%, var(--brass) 48%, var(--brass-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility frame-carved {
+  position: relative;
+  padding: 10px;
+  background-color: var(--wood-deep);
+  background-image:
+    linear-gradient(135deg, oklch(1 0 0 / 0.06), transparent 40%, oklch(0 0 0 / 0.35)),
+    repeating-linear-gradient(45deg, oklch(0 0 0 / 0.25) 0 1px, transparent 1px 5px);
+  box-shadow:
+    inset 0 0 0 1px oklch(0.73 0.11 78 / 0.55),
+    inset 0 0 0 5px var(--wood-deep),
+    inset 0 0 0 6px oklch(0.73 0.11 78 / 0.25),
+    0 0 0 1px oklch(0 0 0 / 0.8),
+    0 40px 70px -30px oklch(0 0 0 / 0.95);
+}
+
+@utility velvet-ground {
+  background-color: var(--velvet-deep);
+  background-image:
+    radial-gradient(90% 60% at 50% 0%, oklch(0.32 0.12 25 / 0.55), transparent 70%),
+    repeating-linear-gradient(90deg, oklch(0 0 0 / 0.22) 0 18px, transparent 18px 40px),
+    var(--noise);
+}
+
+@utility eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+@utility engraved {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility lead-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+@utility drop-cap {
+  &::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 4.1em;
+    line-height: 0.82;
+    padding: 0.08em 0.12em 0 0;
+    color: var(--velvet);
+  }
+}
+
+@utility brass-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.85rem 1.75rem;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--primary-foreground);
+  background: linear-gradient(180deg, var(--brass-light), var(--brass) 55%, var(--brass-deep));
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.45),
+    inset 0 -2px 0 oklch(0 0 0 / 0.25),
+    0 0 0 1px oklch(0 0 0 / 0.6),
+    0 10px 30px -10px oklch(0.8 0.14 70 / 0.45);
+  transition: filter 0.3s ease, transform 0.3s ease;
+  cursor: pointer;
+  &:hover {
+    filter: brightness(1.08);
+  }
+  &:active {
+    transform: translateY(1px);
+  }
+}
+
+@utility ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.85rem 1.75rem;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--brass-light);
+  border: 1px solid oklch(0.73 0.11 78 / 0.55);
+  box-shadow: inset 0 0 0 3px var(--night), inset 0 0 0 4px oklch(0.73 0.11 78 / 0.2);
+  transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+  cursor: pointer;
+  &:hover {
+    color: var(--ivory);
+    border-color: var(--brass-light);
+    background-color: oklch(0.73 0.11 78 / 0.08);
+  }
+}
+
+/* ---------- motion ---------- */
+
+/* Elements are visible by default; motion only applies once JS marks the page with .fx. */
+.fx [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 1.1s var(--ease-soft),
+    transform 1.1s var(--ease-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.fx [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+.fx [data-reveal="light"] {
+  transform: none;
+  filter: brightness(0.35);
+  transition:
+    opacity 1.6s var(--ease-soft),
+    filter 2.4s var(--ease-soft);
+}
+.fx [data-reveal="light"].is-in {
+  filter: none;
+}
+
+@keyframes folio-turn {
+  from {
+    opacity: 0;
+    transform: perspective(1600px) rotateY(-9deg) translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.folio-turn {
+  transform-origin: 0% 50%;
+  animation: folio-turn 0.75s var(--ease-soft) both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes light-up {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+  .folio-turn {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes curtain-rise {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+.curtain-rise { animation: curtain-rise 1.4s var(--ease-soft) both; }
