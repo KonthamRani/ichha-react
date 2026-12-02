@@ -33,4 +33,39 @@ export const defaultImages = {
   slideIntervalSeconds: 5,
 };
 
+const legacyBundledAssetUrls: Record<string, string> = {
+  "stage-wide.webp": stageWide,
+  "stage-tall.webp": stageTall,
+  "curtain.webp": curtain,
+  "still-kamal-janu.webp": stillKamalJanu,
+  "still-parents.webp": stillParents,
+  "still-papaiah.webp": stillPapaiah,
+  "still-charitha.webp": stillCharitha,
+  "world-ordinary.webp": worldOrdinary,
+  "world-booth.webp": worldBooth,
+  "world-frozen.webp": worldFrozen,
+  "world-interface.webp": worldInterface,
+};
+
+export function normalizeBundledImageUrl(url: string): string {
+  if (!url.trim()) return url;
+
+  let pathname: string;
+  try {
+    if (typeof window === "undefined") {
+      if (/^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(url)) return url;
+      pathname = url.split(/[?#]/, 1)[0]!;
+    } else {
+      const parsed = new URL(url, window.location.href);
+      if (parsed.origin !== window.location.origin) return url;
+      pathname = parsed.pathname;
+    }
+  } catch {
+    return url;
+  }
+
+  const filename = pathname.split("/").pop()?.toLowerCase();
+  return filename ? (legacyBundledAssetUrls[filename] ?? url) : url;
+}
+
 export const img = defaultImages;

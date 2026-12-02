@@ -21,7 +21,7 @@ import {
   mergeWithDefaults,
   saveFirebaseContent,
 } from "@/lib/firebase";
-import { defaultImages } from "./assets";
+import { defaultImages, normalizeBundledImageUrl } from "./assets";
 
 const LOCAL_CACHE_KEY = "ichha_site_content_v1";
 
@@ -106,6 +106,30 @@ function setByPath<T>(obj: T, path: string, value: unknown): T {
   return clone as unknown as T;
 }
 
+function normalizeLegacyImageUrls(data: IchhaSiteData): IchhaSiteData {
+  const images = data.images;
+  return {
+    ...data,
+    images: {
+      ...images,
+      stageWide: normalizeBundledImageUrl(images.stageWide),
+      stageTall: normalizeBundledImageUrl(images.stageTall),
+      curtain: normalizeBundledImageUrl(images.curtain),
+      stills: images.stills.map(normalizeBundledImageUrl),
+      worlds: images.worlds.map(normalizeBundledImageUrl),
+      galleries: Object.fromEntries(
+        Object.entries(images.galleries).map(([key, slides]) => [
+          key,
+          slides.map((slide) => ({
+            ...slide,
+            url: normalizeBundledImageUrl(slide.url),
+          })),
+        ]),
+      ),
+    },
+  };
+}
+
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [defaults] = useState<IchhaSiteData>(() => createDefaultSiteData(defaultImages));
   const [data, setData] = useState<IchhaSiteData>(defaults);
@@ -130,7 +154,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const cached = localStorage.getItem(LOCAL_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached) as unknown;
-        setData(mergeWithDefaults(defaults, parsed));
+        setData(normalizeLegacyImageUrls(mergeWithDefaults(defaults, parsed)));
       }
     } catch {
       // Ignore storage errors
@@ -152,11 +176,12 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
       setActiveDocId(res.docId);
       if (res.status === "loaded" && res.data) {
-        setData(res.data);
+        const normalizedData = normalizeLegacyImageUrls(res.data);
+        setData(normalizedData);
         setFirebaseStatus("loaded");
         setFirebaseMessage(`Connected (${FIREBASE_COLLECTION}/${res.docId})`);
         try {
-          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(res.data));
+          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(normalizedData));
         } catch {
           // Ignore storage quota errors
         }
@@ -221,7 +246,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
                 text: `Seeded Firebase (${FIREBASE_COLLECTION}/${res.docId}).`,
               });
             } else if (res.status === "loaded" && res.data) {
-              setData(res.data);
+              setData(normalizeLegacyImageUrls(res.data));
               setFirebaseStatus("loaded");
             }
           });

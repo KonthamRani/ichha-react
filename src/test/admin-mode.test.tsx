@@ -1,10 +1,24 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as firebase from "@/lib/firebase";
-import { AdminProvider } from "@/components/ichha/AdminContext";
+import { AdminProvider, useAdmin } from "@/components/ichha/AdminContext";
 import { AdminUI } from "@/components/ichha/AdminUI";
 import { Characters, Director, Episodes } from "@/components/ichha/Acts";
 import { Hero } from "@/components/ichha/Hero";
+import { defaultImages } from "@/components/ichha/assets";
+
+function ImageUrlProbe() {
+  const { data, firebaseStatus } = useAdmin();
+  return (
+    <>
+      <output data-testid="firebase-status">{firebaseStatus}</output>
+      <output data-testid="stage-image-url">{data.images.stageWide}</output>
+      <output data-testid="slide-image-url">
+        {data.images.galleries["images.stageWide"]?.[0]?.url}
+      </output>
+    </>
+  );
+}
 
 describe("Admin mode flow", () => {
   beforeEach(() => {
@@ -17,6 +31,39 @@ describe("Admin mode flow", () => {
       docId: "site_data",
     }));
     vi.spyOn(firebase, "saveFirebaseContent").mockResolvedValue({ ok: true });
+  });
+
+  it("uses bundled assets for legacy local image paths loaded from Firebase", async () => {
+    vi.mocked(firebase.loadOrSeedFirebaseContent).mockImplementation(async (defaults) => ({
+      status: "loaded",
+      data: {
+        ...defaults,
+        images: {
+          ...defaults.images,
+          stageWide: "stage-wide.webp",
+          galleries: {
+            "images.stageWide": [{ url: "world-booth.webp" }],
+          },
+        },
+      },
+      docId: "site_data",
+    }));
+
+    render(
+      <AdminProvider>
+        <ImageUrlProbe />
+      </AdminProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("firebase-status")).toHaveTextContent("loaded"),
+    );
+    expect(screen.getByTestId("stage-image-url")).toHaveTextContent(
+      defaultImages.stageWide,
+    );
+    expect(screen.getByTestId("slide-image-url")).toHaveTextContent(
+      defaultImages.worlds[1]!,
+    );
   });
 
   it("saves each text and image change to Firebase only after Apply Change", async () => {
