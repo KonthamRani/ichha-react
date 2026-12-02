@@ -1,0 +1,369 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  createDefaultSiteData,
+  type IchhaSiteData,
+  type ImageGallerySlide,
+} from "@/content/ichha";
+import {
+  ADMIN_PIN,
+  FIREBASE_COLLECTION,
+  FIREBASE_DOC_ID,
+  isFirebaseConfigured,
+  loadOrSeedFirebaseContent,
+  mergeWithDefaults,
+  saveFirebaseContent,
+} from "@/lib/firebase";
+import { defaultImages } from "./assets";
+
+const LOCAL_CACHE_KEY = "ichha_site_content_v1";
+
+export type TextEditRequest = {
+  kind: "text";
+  label: string;
+  path: string;
+  value: string;
+  multiline?: boolean;
+};
+
+export type ImageEditRequest = {
+  kind: "image";
+  label: string;
+  urlPath: string;
+  currentUrl: string;
+  defaultUrl: string;
+  gallerySlides: ImageGallerySlide[];
+  slideIntervalSeconds: number;
+};
+
+export type EditorRequest = TextEditRequest | ImageEditRequest;
+
+export type FirebaseStatus = "idle" | "checking" | "unconfigured" | "loaded" | "seeded" | "error";
+
+type AdminContextValue = {
+  data: IchhaSiteData;
+  isAdmin: boolean;
+  pinModalOpen: boolean;
+  pinError: string | null;
+  editorRequest: EditorRequest | null;
+  firebaseStatus: FirebaseStatus;
+  firebaseMessage: string | null;
+  activeDocId: string;
+  isSaving: boolean;
+  saveFeedback: { type: "success" | "error"; text: string } | null;
+  registerBrandClick: () => void;
+  closePinModal: () => void;
+  unlockAdmin: (pin: string) => boolean;
+  openTextEditor: (req: Omit<TextEditRequest, "kind">) => void;
+  openImageEditor: (req: Omit<ImageEditRequest, "kind">) => void;
+  closeEditor: () => void;
+  applyFieldUpdate: (path: string, value: unknown) => Promise<boolean>;
+  applyImageUpdate: (
+    urlPath: string,
+    url: string,
+    gallerySlides: ImageGallerySlide[],
+    slideIntervalSeconds: number,
+  ) => Promise<boolean>;
+  clearFeedback: () => void;
+};
+
+const AdminContext = createContext<AdminContextValue | null>(null);
+
+function setByPath<T>(obj: T, path: string, value: unknown): T {
+  const keys = path.split(".");
+  const clone = structuredClone(obj) as Record<string, unknown>;
+  let curr: Record<string, unknown> | unknown[] = clone;
+
+  for (let i = 0; i < keys.length - 1; i++) {
+    const key = keys[i]!;
+    if (Array.isArray(curr)) {
+      const idx = Number(key);
+      if (curr[idx] == null || typeof curr[idx] !== "object") {
+        curr[idx] = {};
+      }
+      curr = curr[idx] as Record<string, unknown> | unknown[];
+    } else {
+      if (curr[key] == null || typeof curr[key] !== "object") {
+        curr[key] = {};
+      }
+      curr = curr[key] as Record<string, unknown> | unknown[];
+    }
+  }
+
+  const lastKey = keys[keys.length - 1]!;
+  if (Array.isArray(curr)) {
+    curr[Number(lastKey)] = value;
+  } else {
+    curr[lastKey] = value;
+  }
+  return clone as unknown as T;
+}
+
+export function AdminProvider({ children }: { children: ReactNode }) {
+  const [defaults] = useState<IchhaSiteData>(() => createDefaultSiteData(defaultImages));
+  const [data, setData] = useState<IchhaSiteData>(defaults);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [editorRequest, setEditorRequest] = useState<EditorRequest | null>(null);
+  const [firebaseStatus, setFirebaseStatus] = useState<FirebaseStatus>("idle");
+  const [firebaseMessage, setFirebaseMessage] = useState<string | null>(null);
+  const [activeDocId, setActiveDocId] = useState<string>(FIREBASE_DOC_ID);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const clickTimestampsRef = useRef<number[]>([]);
+
+  // Client-only initialization: restore cached content and sync with Firebase (always starts in normal mode on refresh)
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem(LOCAL_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as unknown;
+        setData(mergeWithDefaults(defaults, parsed));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    let cancelled = false;
+    async function syncFirebase() {
+      if (!isFirebaseConfigured()) {
+        setFirebaseStatus("unconfigured");
+        setFirebaseMessage(
+          `Firebase placeholder active. Set config in src/lib/firebase.ts or .env (collection: "${FIREBASE_COLLECTION}").`,
+        );
+        return;
+      }
+
+      setFirebaseStatus("checking");
+      const res = await loadOrSeedFirebaseContent(defaults);
+      if (cancelled) return;
+
+      setActiveDocId(res.docId);
+      if (res.status === "loaded" && res.data) {
+        setData(res.data);
+        setFirebaseStatus("loaded");
+        setFirebaseMessage(`Connected (${FIREBASE_COLLECTION}/${res.docId})`);
+        try {
+          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(res.data));
+        } catch {
+          // Ignore storage quota errors
+        }
+      } else if (res.status === "seeded") {
+        setFirebaseStatus("seeded");
+        setFirebaseMessage(`Empty collection seeded (${FIREBASE_COLLECTION}/${res.docId})`);
+      } else if (res.status === "unconfigured") {
+        setFirebaseStatus("unconfigured");
+      } else {
+        setFirebaseStatus("error");
+        setFirebaseMessage(res.error ?? "Unable to reach Firestore.");
+      }
+    }
+
+    void syncFirebase();
+    return () => {
+      cancelled = true;
+    };
+  }, [defaults]);
+
+  const registerBrandClick = useCallback(() => {
+    const now = Date.now();
+    // Keep only clicks within the last 2.5 seconds
+    const recent = clickTimestampsRef.current.filter((t) => now - t <= 2500);
+    recent.push(now);
+    clickTimestampsRef.current = recent;
+
+    if (recent.length >= 5) {
+      clickTimestampsRef.current = [];
+      if (isAdmin) {
+        setIsAdmin(false);
+        setEditorRequest(null);
+        setSaveFeedback(null);
+      } else {
+        setPinError(null);
+        setPinModalOpen(true);
+      }
+    }
+  }, [isAdmin]);
+
+  const closePinModal = useCallback(() => {
+    setPinModalOpen(false);
+    setPinError(null);
+  }, []);
+
+  const unlockAdmin = useCallback(
+    (pin: string) => {
+      if (pin.trim() === ADMIN_PIN) {
+        setIsAdmin(true);
+        setPinModalOpen(false);
+        setPinError(null);
+
+        // If Firebase is configured and wasn't seeded yet (e.g., anonymous writes blocked),
+        // seed now that admin has unlocked edit mode.
+        if (isFirebaseConfigured() && (firebaseStatus === "error" || firebaseStatus === "idle")) {
+          void loadOrSeedFirebaseContent(data).then((res) => {
+            setActiveDocId(res.docId);
+            if (res.status === "seeded") {
+              setFirebaseStatus("seeded");
+              setSaveFeedback({
+                type: "success",
+                text: `Seeded Firebase (${FIREBASE_COLLECTION}/${res.docId}).`,
+              });
+            } else if (res.status === "loaded" && res.data) {
+              setData(res.data);
+              setFirebaseStatus("loaded");
+            }
+          });
+        }
+        return true;
+      }
+      setPinError("Incorrect PIN. Please try again.");
+      return false;
+    },
+    [data, firebaseStatus],
+  );
+
+  const openTextEditor = useCallback(
+    (req: Omit<TextEditRequest, "kind">) => {
+      if (!isAdmin) return;
+      setEditorRequest({ kind: "text", ...req });
+    },
+    [isAdmin],
+  );
+
+  const openImageEditor = useCallback(
+    (req: Omit<ImageEditRequest, "kind">) => {
+      if (!isAdmin) return;
+      setEditorRequest({ kind: "image", ...req });
+    },
+    [isAdmin],
+  );
+
+  const closeEditor = useCallback(() => {
+    setEditorRequest(null);
+  }, []);
+
+  const persistLocalDraft = useCallback((next: IchhaSiteData) => {
+    try {
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const saveDataToFirebase = useCallback(async (nextData: IchhaSiteData): Promise<boolean> => {
+    setIsSaving(true);
+    setSaveFeedback(null);
+    persistLocalDraft(nextData);
+
+    if (!isFirebaseConfigured()) {
+      setIsSaving(false);
+      setFirebaseStatus("unconfigured");
+      setSaveFeedback({
+        type: "error",
+        text: "Firebase is not configured. This change is saved only in this browser.",
+      });
+      return false;
+    }
+
+    const res = await saveFirebaseContent(nextData, activeDocId);
+    setIsSaving(false);
+    if (res.ok) {
+      setFirebaseStatus("loaded");
+      setFirebaseMessage(`Connected (${FIREBASE_COLLECTION}/${activeDocId})`);
+      setSaveFeedback({
+        type: "success",
+        text: `Change saved to Firebase (${FIREBASE_COLLECTION}/${activeDocId}).`,
+      });
+      return true;
+    } else {
+      setFirebaseStatus("error");
+      setFirebaseMessage(res.error ?? "Unable to save to Firestore.");
+      setSaveFeedback({
+        type: "error",
+        text: `Firebase save failed: ${res.error ?? "Unknown error"}`,
+      });
+      return false;
+    }
+  }, [activeDocId, persistLocalDraft]);
+
+  const applyFieldUpdate = useCallback(
+    async (path: string, value: unknown) => {
+      const next = setByPath(data, path, value);
+      setData(next);
+      return saveDataToFirebase(next);
+    },
+    [data, saveDataToFirebase],
+  );
+
+  const applyImageUpdate = useCallback(
+    async (
+      urlPath: string,
+      url: string,
+      gallerySlides: ImageGallerySlide[],
+      slideIntervalSeconds: number,
+    ) => {
+      let next = setByPath(data, urlPath, url);
+      next = {
+        ...next,
+        images: {
+          ...next.images,
+          galleries: { ...next.images.galleries, [urlPath]: gallerySlides },
+          slideIntervalSeconds,
+        },
+      };
+      setData(next);
+      return saveDataToFirebase(next);
+    },
+    [data, saveDataToFirebase],
+  );
+
+  const clearFeedback = useCallback(() => setSaveFeedback(null), []);
+
+  return (
+    <AdminContext.Provider
+      value={{
+        data,
+        isAdmin,
+        pinModalOpen,
+        pinError,
+        editorRequest,
+        firebaseStatus,
+        firebaseMessage,
+        activeDocId,
+        isSaving,
+        saveFeedback,
+        registerBrandClick,
+        closePinModal,
+        unlockAdmin,
+        openTextEditor,
+        openImageEditor,
+        closeEditor,
+        applyFieldUpdate,
+        applyImageUpdate,
+        clearFeedback,
+      }}
+    >
+      {children}
+    </AdminContext.Provider>
+  );
+}
+
+export function useAdmin() {
+  const ctx = useContext(AdminContext);
+  if (!ctx) {
+    throw new Error("useAdmin must be used within AdminProvider");
+  }
+  return ctx;
+}

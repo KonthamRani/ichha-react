@@ -10,10 +10,11 @@ import worldBooth from "@/assets/world-booth.webp";
 import worldFrozen from "@/assets/world-frozen.webp";
 import worldInterface from "@/assets/world-interface.webp";
 
-export const img = {
+export const defaultImages = {
   stageWide,
   stageTall,
   curtain,
+  directorPortrait: "",
   stills: [stillKamalJanu, stillParents, stillPapaiah, stillCharitha],
   stillAlts: [
     "Two cups of coffee by a window over the city at night",
@@ -28,4 +29,8 @@ export const img = {
     "A blurred park held still in time, birds and leaves suspended",
     "Two chairs facing each other beneath a ring of light",
   ],
+  galleries: {},
+  slideIntervalSeconds: 5,
 };
+
+export const img = defaultImages;

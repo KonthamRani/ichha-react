@@ -1,5 +1,139 @@
+export interface IchhaImages {
+  stageWide: string;
+  stageTall: string;
+  curtain: string;
+  directorPortrait: string;
+  stills: string[];
+  stillAlts: string[];
+  worlds: string[];
+  worldAlts: string[];
+  galleries: Record<string, ImageGallerySlide[]>;
+  slideIntervalSeconds: number;
+}
+
+export interface ImageGallerySlide {
+  url: string;
+}
+
+export interface Episode {
+  id: string;
+  no: string;
+  title: string;
+  tag: string;
+  paragraphs: string[];
+}
+
+export interface CharacterParagraph {
+  label?: string;
+  text: string;
+}
+
+export interface CharacterProfile {
+  name: string;
+  meta: string;
+  paragraphs: CharacterParagraph[];
+}
+
+export interface CharacterGroup {
+  eyebrow: string;
+  title: string;
+  desc: string;
+  profiles: CharacterProfile[];
+}
+
+export interface IchhaContent {
+  intro: {
+    skip: string;
+    kicker: string;
+    pill: string;
+    question: string;
+    sub: string;
+    change: string;
+  };
+  hero: {
+    kicker: string;
+    leads: string[];
+    pill: string;
+    scroll: string;
+    mark: string;
+  };
+  series: {
+    eyebrow: string;
+    title: string[];
+    intro: string;
+    paragraphs: string[];
+    stories: { no: string; name: string; line: string }[];
+  };
+  episodic: {
+    eyebrow: string;
+    title: string[];
+    intro: string;
+    part1: { pill: string; title: string; lead: string };
+    episodes: Episode[];
+    gate1: { kicker: string; title: string[]; note: string | null; button: string };
+    part2: { eyebrow: string; title: string[]; intro: string; pill: string; lead: string; small: string | null };
+    gate2: { kicker: string; title: string[]; note: string | null; button: string };
+    part3: { eyebrow: string; title: string[]; intro: string; pill: string; lead: string; small: string | null };
+  };
+  characters: {
+    eyebrow: string;
+    title: string[];
+    intro: string;
+    family: { eyebrow: string; title: string; childrenNote: string; note: string };
+    groups: CharacterGroup[];
+  };
+  mood: {
+    eyebrow: string;
+    title: string[];
+    intro: string;
+    worlds: { pill: string; title: string[]; text: string; swatches: string[] }[];
+    note: string;
+  };
+  technical: {
+    eyebrow: string;
+    title: string[];
+    intro: string;
+    paragraphs: string[];
+    steps: { no: string; name: string; text: string }[];
+  };
+  directorNotes: {
+    eyebrow: string;
+    title: string[];
+    intro: string;
+    note: { title: string; text: string };
+    prompts: { eyebrow: string; title: string; text: string }[];
+  };
+  director: {
+    eyebrow: string;
+    title: string[];
+    intro: string;
+    blocks: { eyebrow: string; title: string; text: string }[];
+  };
+  ending: {
+    kicker: string;
+    lead: string;
+    pill: string;
+    button: string;
+  };
+  menuKicker: string;
+  episodesKicker: string;
+  answers: {
+    label: string;
+    yes: { title: string; text: string };
+    no: { title: string; text: string };
+    enter: string;
+    yesLabel: string;
+    noLabel: string;
+  };
+  nav: { id: string; label: string; no: string }[];
+}
+
+export interface IchhaSiteData extends IchhaContent {
+  images: IchhaImages;
+}
+
 /* Story content carried over word-for-word from the original ICHHA pitch site. Do not paraphrase. */
-export const ichha = {
+export const ichha: IchhaContent = {
   "intro": {
     "skip": "SKIP INTRO ↗",
     "kicker": "Before you enter",
@@ -589,7 +723,11 @@ export const ichha = {
       "no": "08"
     }
   ]
-} as const;
+};
 
-export type Episode = (typeof ichha.episodic.episodes)[number];
-export type CharacterGroup = (typeof ichha.characters.groups)[number];
+export function createDefaultSiteData(defaultImgs: IchhaImages): IchhaSiteData {
+  return {
+    ...structuredClone(ichha),
+    images: structuredClone(defaultImgs),
+  };
+}

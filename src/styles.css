@@ -140,6 +140,8 @@
   html {
     scroll-behavior: smooth;
     background: var(--night);
+    scrollbar-gutter: stable;
+    overflow-y: scroll;
   }
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -154,6 +156,7 @@
     line-height: 1.75;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
   /* film grain: static, very quiet */
   body::after {
@@ -174,9 +177,13 @@
     outline: 1px solid var(--brass-light);
     outline-offset: 3px;
   }
-  html.locked,
+  html.locked {
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
   html.locked body {
     overflow: hidden;
+    height: 100svh;
   }
 }
 
@@ -260,10 +267,16 @@
     float: left;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 4.1em;
-    line-height: 0.82;
+    font-size: 3.15em;
+    line-height: 0.85;
     padding: 0.08em 0.12em 0 0;
     color: var(--velvet);
+  }
+  @media (min-width: 640px) {
+    &::first-letter {
+      font-size: 4.1em;
+      line-height: 0.82;
+    }
   }
 }
 
@@ -272,12 +285,12 @@
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  min-height: 3rem;
-  padding: 0.85rem 1.75rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 1.25rem;
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--primary-foreground);
   background: linear-gradient(180deg, var(--brass-light), var(--brass) 55%, var(--brass-deep));
@@ -288,6 +301,12 @@
     0 10px 30px -10px oklch(0.8 0.14 70 / 0.45);
   transition: filter 0.3s ease, transform 0.3s ease;
   cursor: pointer;
+  @media (min-width: 640px) {
+    min-height: 3rem;
+    padding: 0.85rem 1.75rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.24em;
+  }
   &:hover {
     filter: brightness(1.08);
   }
@@ -301,18 +320,24 @@
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  min-height: 3rem;
-  padding: 0.85rem 1.75rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 1.25rem;
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--brass-light);
   border: 1px solid oklch(0.73 0.11 78 / 0.55);
   box-shadow: inset 0 0 0 3px var(--night), inset 0 0 0 4px oklch(0.73 0.11 78 / 0.2);
   transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
   cursor: pointer;
+  @media (min-width: 640px) {
+    min-height: 3rem;
+    padding: 0.85rem 1.75rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.24em;
+  }
   &:hover {
     color: var(--ivory);
     border-color: var(--brass-light);
@@ -388,6 +413,19 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+@keyframes attention-scale {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+.attention-scale {
+  animation: attention-scale 1.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
