@@ -61,9 +61,7 @@ describe("ImageCarousel", () => {
     );
 
     const image = screen.getByRole("img", { name: "First image" });
-    expect(
-      screen.getByRole("button", { name: "View Gallery full size" }),
-    ).toHaveTextContent("TAP TO VIEW");
+    expect(screen.queryByText("TAP TO VIEW")).not.toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
@@ -90,7 +88,7 @@ describe("ImageCarousel", () => {
     ).toHaveAttribute("src", "https://example.com/second.jpg");
   });
 
-  it("does not show carousel controls for a single image", () => {
+  it("does not show a view prompt or carousel controls for a single image", () => {
     render(
       <ImageCarousel
         label="Single image"
@@ -100,15 +98,34 @@ describe("ImageCarousel", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("button", { name: "View Single image full size" }),
-    ).toHaveTextContent("TAP TO VIEW");
+    expect(screen.queryByText("TAP TO VIEW")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("group", { name: "Single image slides" }),
     ).not.toBeInTheDocument();
   });
 
-  it("opens the uncropped image in the viewer from the image and prompt", () => {
+  it("preserves full images and sizes the frame for the tallest slide", () => {
+    const { container } = render(
+      <ImageCarousel
+        label="Character still"
+        currentUrl="https://example.com/portrait.jpg"
+        currentAlt="Character portrait"
+        gallerySlides={[{ url: "https://example.com/landscape.jpg" }]}
+        intervalSeconds={5}
+        maintainMaxSlideHeight
+        className="w-full"
+        imageClassName="w-full object-contain"
+      />,
+    );
+
+    const slides = container.querySelectorAll("img");
+    expect(slides).toHaveLength(2);
+    expect(slides[0]).toHaveClass("object-contain");
+    expect(slides[1]).toHaveClass("object-contain", "invisible");
+    expect(slides[1]).toHaveAttribute("src", "https://example.com/landscape.jpg");
+  });
+
+  it("opens the uncropped image in the viewer from the image", () => {
     const rootOverflow = document.documentElement.style.overflow;
     const bodyOverflow = document.body.style.overflow;
 
@@ -133,9 +150,7 @@ describe("ImageCarousel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close image viewer" }));
     expect(document.documentElement.style.overflow).toBe(rootOverflow);
     expect(document.body.style.overflow).toBe(bodyOverflow);
-    fireEvent.click(
-      screen.getByRole("button", { name: "View Gallery full size" }),
-    );
+    fireEvent.click(screen.getByRole("img", { name: "First image" }));
     dialog = screen.getByRole("dialog", { name: "Gallery image viewer" });
     expect(
       within(dialog).getByRole("img", { name: "First image" }),
@@ -173,9 +188,7 @@ describe("ImageCarousel", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "View Gallery full size" }),
-    );
+    fireEvent.click(screen.getByRole("img", { name: "First image" }));
     const dialog = screen.getByRole("dialog", { name: "Gallery image viewer" });
     expect(within(dialog).getByRole("status")).toHaveTextContent("100%");
 
@@ -277,9 +290,7 @@ describe("ImageCarousel", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "View Gallery full size" }),
-    );
+    fireEvent.click(screen.getByRole("img", { name: "First image" }));
     const dialog = screen.getByRole("dialog", { name: "Gallery image viewer" });
     const image = within(dialog).getByRole("img", { name: "First image" });
 

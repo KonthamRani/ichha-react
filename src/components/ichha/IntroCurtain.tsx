@@ -8,11 +8,13 @@ import { ImageCarousel } from "./ImageCarousel";
 import { Corners } from "./Ornament";
 
 type Answer = "yes" | "no";
+type Prompt = "initial" | "afterYes" | "afterNo" | "proceed";
+type Outcome = "begin" | "noGoingBack";
 type Phase = "question" | "answered" | "opening" | "gone";
 
 /**
- * The opening: the house curtain is down. A brass plate asks the visitor the question;
- * after answering (or skipping) the velvet parts slowly to reveal the stage.
+ * The opening: the house curtain is down. A brass plate asks the visitor a sequence of
+ * questions; after completing it (or skipping) the velvet parts slowly reveal the stage.
  */
 export function IntroCurtain({
   onOpen,
@@ -25,13 +27,18 @@ export function IntroCurtain({
 }) {
   const { data } = useAdmin();
   const [phase, setPhase] = useState<Phase>("question");
+  const [prompt, setPrompt] = useState<Prompt>("initial");
   const [answer, setAnswer] = useState<Answer | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [awake, setAwake] = useState(false);
   const plateScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (forceShow) {
       setPhase("question");
+      setPrompt("initial");
+      setAnswer(null);
+      setOutcome(null);
     }
   }, [forceShow]);
 
@@ -74,6 +81,75 @@ export function IntroCurtain({
   const opening = phase === "opening";
   const a = data.intro;
   const ans = data.answers;
+  const prompts = {
+    initial: {
+      question: a.question,
+      questionPath: "intro.question",
+      sub: a.sub,
+      subPath: "intro.sub",
+    },
+    afterYes: {
+      question: a.followUps.afterYes.question,
+      questionPath: "intro.followUps.afterYes.question",
+      sub: a.followUps.afterYes.sub,
+      subPath: "intro.followUps.afterYes.sub",
+    },
+    afterNo: {
+      question: a.followUps.afterNo.question,
+      questionPath: "intro.followUps.afterNo.question",
+      sub: a.followUps.afterNo.sub,
+      subPath: "intro.followUps.afterNo.sub",
+    },
+    proceed: {
+      question: a.followUps.proceed.question,
+      questionPath: "intro.followUps.proceed.question",
+      sub: a.followUps.proceed.sub,
+      subPath: "intro.followUps.proceed.sub",
+    },
+  };
+  const currentPrompt = prompts[prompt];
+  const questionNumber = prompt === "initial" ? 1 : prompt === "proceed" ? 3 : 2;
+  const progressWidth =
+    phase === "answered" ? "100%" : prompt === "initial" ? "18%" : prompt === "proceed" ? "82%" : "50%";
+  const outcomeContent =
+    outcome === "begin"
+      ? {
+          text: a.outcomes.begin,
+          path: "intro.outcomes.begin",
+          label: "Intro Begin Outcome",
+          subtext: a.outcomes.beginSub,
+          subtextPath: "intro.outcomes.beginSub",
+          subtextLabel: "Intro Begin Outcome Subtext",
+        }
+      : {
+          text: a.outcomes.noGoingBack,
+          path: "intro.outcomes.noGoingBack",
+          label: "Intro No Going Back Outcome",
+          subtext: a.outcomes.noGoingBackSub,
+          subtextPath: "intro.outcomes.noGoingBackSub",
+          subtextLabel: "Intro No Going Back Outcome Subtext",
+        };
+
+  const chooseAnswer = (choice: Answer) => {
+    if (prompt === "initial") {
+      setAnswer(choice);
+      setPrompt(choice === "yes" ? "afterYes" : "afterNo");
+      return;
+    }
+
+    if (prompt === "afterYes" || prompt === "afterNo") {
+      if (choice === "yes") {
+        setPrompt("proceed");
+      } else {
+        setOutcome("noGoingBack");
+        setPhase("answered");
+      }
+      return;
+    }
+
+    setOutcome(choice === "yes" ? "begin" : "noGoingBack");
+    setPhase("answered");
+  };
 
   const panel =
     "absolute inset-y-0 w-1/2 bg-velvet-deep transition-transform duration-[2600ms] ease-[var(--ease-curtain)] will-change-transform";
@@ -122,7 +198,7 @@ export function IntroCurtain({
           opening && "-translate-y-full",
         )}
       >
-        <div className="flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1.5">
           <button
             type="button"
             onClick={open}
@@ -150,11 +226,11 @@ export function IntroCurtain({
       <div
         ref={plateScrollRef}
         className={cn(
-          "absolute inset-0 overflow-y-auto px-4 pt-24 pb-10 transition-all duration-700 sm:flex sm:items-center sm:justify-center sm:px-5 sm:pt-16",
+          "absolute inset-0 flex items-center justify-center overflow-y-auto px-4 py-4 transition-all duration-700 sm:px-5 sm:pt-16 sm:pb-10",
           opening && "translate-y-3 opacity-0",
         )}
       >
-        <div className="wood relative mx-auto mt-6 w-full max-w-[34rem] px-5 pt-10 pb-8 text-center shadow-[0_40px_90px_-20px_oklch(0_0_0/.95)] outline-1 outline-brass/50 outline-offset-[-7px] sm:mt-0 sm:px-12 sm:pb-9">
+        <div className="wood relative mx-auto my-auto w-full max-w-[34rem] px-5 pt-10 pb-8 text-center shadow-[0_40px_90px_-20px_oklch(0_0_0/.95)] outline-1 outline-brass/50 outline-offset-[-7px] sm:px-12 sm:pb-9">
           <Corners />
           <Emblem
             awake={awake}
@@ -170,34 +246,39 @@ export function IntroCurtain({
           <div className="mx-auto mt-4 h-px w-36 bg-brass/20 sm:w-40">
             <span
               className="block h-px bg-brass-light transition-all duration-700"
-              style={{ width: phase === "answered" ? "100%" : "18%" }}
+              style={{ width: progressWidth }}
             />
           </div>
 
           <div aria-live="polite" className="mt-5 sm:mt-6">
             {phase === "question" ? (
-              <div key="q" className="animate-in fade-in duration-700">
-                <EditableText
-                  as="p"
-                  path="intro.pill"
-                  value={a.pill}
-                  label="Intro Pill"
-                  className="engraved text-[0.68rem] tracking-[0.26em] text-muted-foreground sm:text-[0.7rem] sm:tracking-[0.3em]"
-                />
+              <div key={prompt} className="animate-in fade-in duration-700">
+                {prompt === "initial" && (
+                  <EditableText
+                    as="p"
+                    path="intro.pill"
+                    value={a.pill}
+                    label="Intro Pill"
+                    className="engraved text-[0.68rem] tracking-[0.26em] text-muted-foreground sm:text-[0.7rem] sm:tracking-[0.3em]"
+                  />
+                )}
                 <EditableText
                   as="h1"
                   multiline
-                  path="intro.question"
-                  value={a.question}
-                  label="Intro Question"
-                  className="mt-4 lead-serif text-[clamp(1.65rem,6vw,2.75rem)] leading-[1.15] font-medium not-italic text-ivory"
+                  path={currentPrompt.questionPath}
+                  value={currentPrompt.question}
+                  label={`Intro Question ${questionNumber}`}
+                  className={cn(
+                    prompt === "initial" && "mt-4",
+                    "lead-serif text-[clamp(1.65rem,6vw,2.75rem)] leading-[1.15] font-medium not-italic text-ivory",
+                  )}
                 />
                 <EditableText
                   as="p"
                   multiline
-                  path="intro.sub"
-                  value={a.sub}
-                  label="Intro Subtext"
+                  path={currentPrompt.subPath}
+                  value={currentPrompt.sub}
+                  label={`Intro Question ${questionNumber} Subtext`}
                   className="mx-auto mt-4 max-w-sm text-[0.94rem] leading-relaxed text-muted-foreground sm:text-[0.98rem]"
                 />
                 <div className="mt-7 flex flex-wrap justify-center gap-3 sm:mt-8">
@@ -205,10 +286,7 @@ export function IntroCurtain({
                     <button
                       type="button"
                       className="brass-button min-w-28"
-                      onClick={() => {
-                        setAnswer("yes");
-                        setPhase("answered");
-                      }}
+                      onClick={() => chooseAnswer("yes")}
                     >
                       {ans.yesLabel}
                     </button>
@@ -218,10 +296,7 @@ export function IntroCurtain({
                     <button
                       type="button"
                       className="ghost-button min-w-28"
-                      onClick={() => {
-                        setAnswer("no");
-                        setPhase("answered");
-                      }}
+                      onClick={() => chooseAnswer("no")}
                     >
                       {ans.noLabel}
                     </button>
@@ -230,29 +305,23 @@ export function IntroCurtain({
                 </div>
               </div>
             ) : (
-              <div key="a" className="animate-in fade-in slide-in-from-bottom-2 duration-700">
+              <div key="outcome" className="animate-in fade-in slide-in-from-bottom-2 duration-700">
                 <EditableText
                   as="p"
-                  path="answers.label"
-                  value={ans.label}
-                  label="Answer Label"
-                  className="engraved text-[0.68rem] tracking-[0.28em] text-muted-foreground sm:text-[0.7rem]"
-                />
-                <EditableText
-                  as="p"
-                  path={answer === "yes" ? "answers.yes.title" : "answers.no.title"}
-                  value={answer === "yes" ? ans.yes.title : ans.no.title}
-                  label="Answer Response Title"
+                  path={outcomeContent.path}
+                  value={outcomeContent.text}
+                  label={outcomeContent.label}
                   className="mt-4 font-display text-[clamp(1.45rem,5vw,2.3rem)] leading-tight font-semibold brass-text"
                 />
-                <EditableText
-                  as="p"
-                  multiline
-                  path={answer === "yes" ? "answers.yes.text" : "answers.no.text"}
-                  value={answer === "yes" ? ans.yes.text : ans.no.text}
-                  label="Answer Response Text"
-                  className="mx-auto mt-4 max-w-sm lead-serif text-[1.12rem] text-ivory/85 sm:text-[1.2rem]"
-                />
+                {outcome && (
+                  <EditableText
+                    as="p"
+                    path={outcomeContent.subtextPath}
+                    value={outcomeContent.subtext}
+                    label={outcomeContent.subtextLabel}
+                    className="mx-auto mt-3 max-w-sm lead-serif text-[1.12rem] text-ivory/85 sm:text-[1.2rem]"
+                  />
+                )}
                 <div className="mt-7 flex flex-col items-center gap-3.5 sm:mt-8 sm:gap-4">
                   <div className="inline-flex items-center gap-2">
                     <button type="button" className="brass-button" onClick={open}>
@@ -265,8 +334,10 @@ export function IntroCurtain({
                       type="button"
                       className="min-h-10 px-3 py-1.5 font-display text-[0.7rem] tracking-[0.24em] text-muted-foreground transition-colors hover:text-brass-light"
                       onClick={() => {
-                        setAnswer(null);
                         setPhase("question");
+                        setPrompt("initial");
+                        setAnswer(null);
+                        setOutcome(null);
                       }}
                     >
                       {a.change}

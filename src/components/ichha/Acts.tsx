@@ -263,7 +263,7 @@ export function Episodes() {
               id="episode-swipe-hint"
               className="mb-2 flex items-center justify-between gap-3 border-l-2 border-brass/60 bg-brass/5 px-3 py-2 font-serif text-[0.92rem] italic text-brass-light md:hidden"
             >
-              <span>Swipe to see all {eps.length} episodes</span>
+              <span>Swipe to see all episodes</span>
               <span
                 aria-hidden="true"
                 className="font-display not-italic tracking-[0.2em] motion-safe:animate-pulse"
@@ -351,7 +351,7 @@ export function Episodes() {
                 type="button"
                 disabled={i === 0}
                 onClick={() => go(i - 1)}
-                className="min-h-11 px-2 py-2 font-display text-[0.68rem] tracking-[0.2em] text-ink-soft hover:text-ink disabled:opacity-30 sm:px-3 sm:text-[0.72rem] sm:tracking-[0.24em]"
+                className="min-h-11 min-w-28 border border-ink/25 bg-ink/5 px-3 py-2 font-display text-[0.7rem] font-semibold tracking-[0.16em] text-ink transition-colors hover:border-ink/50 hover:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-55 sm:text-[0.72rem] sm:tracking-[0.2em]"
               >
                 ← PREVIOUS
               </button>
@@ -360,7 +360,7 @@ export function Episodes() {
                 type="button"
                 disabled={i === eps.length - 1}
                 onClick={() => go(i + 1)}
-                className="min-h-11 px-2 py-2 font-display text-[0.68rem] tracking-[0.2em] text-ink-soft hover:text-ink disabled:opacity-30 sm:px-3 sm:text-[0.72rem] sm:tracking-[0.24em]"
+                className="min-h-11 min-w-28 border border-ink/25 bg-ink/5 px-3 py-2 font-display text-[0.7rem] font-semibold tracking-[0.16em] text-ink transition-colors hover:border-ink/50 hover:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-55 sm:text-[0.72rem] sm:tracking-[0.2em]"
               >
                 NEXT →
               </button>
@@ -457,14 +457,6 @@ export function Characters() {
             label="Family Tree Title"
             className="mt-2 font-display text-lg tracking-[0.18em] text-ivory sm:text-xl sm:tracking-[0.2em]"
           />
-          <p className="mx-auto mt-4 inline-flex max-w-full items-center gap-2 border border-brass/45 bg-brass/10 px-4 py-2 font-display text-[0.72rem] font-semibold tracking-[0.08em] text-brass-light shadow-[0_0_24px_oklch(0.8_0.14_70/.08)] sm:text-xs sm:tracking-[0.12em]">
-            <span aria-hidden="true" className="text-amber motion-safe:animate-pulse">
-              ↓
-            </span>
-            <span className="attention-scale inline-block">
-              Tap a name to explore their story below
-            </span>
-          </p>
           <div className="mt-6 flex w-full flex-col items-center sm:mt-8">
             <div className="flex w-full max-w-[26rem] flex-col items-center">
               {node(0)}
@@ -523,23 +515,17 @@ export function Characters() {
               defaultUrl={defaultImages.stills[stillIndex] ?? ""}
               gallerySlides={img.galleries[`images.stills.${stillIndex}`] ?? []}
               intervalSeconds={img.slideIntervalSeconds}
-              className="aspect-[4/3] w-full sm:aspect-[4/5]"
-              imageClassName="size-full object-cover"
+              maintainMaxSlideHeight
+              className="w-full"
+              imageClassName="w-full object-contain"
             />
             <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night/95 via-night/70 to-transparent p-4 sm:p-6">
-              <EditableText
-                as="p"
-                path={`characters.groups.${g}.eyebrow`}
-                value={group.eyebrow}
-                label="Character Group Eyebrow"
-                className="eyebrow"
-              />
               <EditableText
                 as="p"
                 path={`characters.groups.${g}.title`}
                 value={group.title}
                 label="Character Group Title"
-                className="mt-1 font-display text-xl font-bold tracking-[0.08em] brass-text sm:text-2xl sm:tracking-[0.1em]"
+                className="font-display text-xl font-bold tracking-[0.08em] brass-text sm:text-2xl sm:tracking-[0.1em]"
               />
             </figcaption>
           </figure>
@@ -803,12 +789,12 @@ export function Technical() {
               <p className="engraved text-[0.6rem] tracking-[0.28em] text-brass sm:text-[0.65rem] sm:tracking-[0.34em]">
                 You give
               </p>
-              <p className="font-display text-[clamp(1.85rem,7vw,3.6rem)] font-bold brass-text">15:00</p>
+              <p className="font-display text-[clamp(1.85rem,7vw,3.6rem)] font-bold brass-text">1:00</p>
               <Emblem className="my-1.5 size-8 sm:my-2 sm:size-10" />
               <p className="engraved text-[0.6rem] tracking-[0.28em] text-brass sm:text-[0.65rem] sm:tracking-[0.34em]">
                 You live
               </p>
-              <p className="font-display text-[clamp(1.85rem,7vw,3.6rem)] font-bold text-game">15:00:00</p>
+              <p className="font-display text-[clamp(1.85rem,7vw,3.6rem)] font-bold text-game">1:00:00</p>
             </div>
           </Reveal>
           <ol className="mt-10 space-y-0 sm:mt-12">

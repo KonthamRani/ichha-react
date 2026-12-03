@@ -5,6 +5,7 @@ import { AdminProvider, useAdmin } from "@/components/ichha/AdminContext";
 import { AdminUI } from "@/components/ichha/AdminUI";
 import { Characters, Director, Episodes } from "@/components/ichha/Acts";
 import { Hero } from "@/components/ichha/Hero";
+import { IntroCurtain } from "@/components/ichha/IntroCurtain";
 import { defaultImages } from "@/components/ichha/assets";
 
 function ImageUrlProbe() {
@@ -25,12 +26,99 @@ describe("Admin mode flow", () => {
     vi.restoreAllMocks();
     sessionStorage.clear();
     localStorage.clear();
+    Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+      configurable: true,
+      value: () => {},
+    });
     vi.spyOn(firebase, "loadOrSeedFirebaseContent").mockImplementation(async (defaults) => ({
       status: "loaded",
       data: defaults,
       docId: "site_data",
     }));
     vi.spyOn(firebase, "saveFirebaseContent").mockResolvedValue({ ok: true });
+  });
+
+  it.each([
+    ["YES", "Would you like to relive an instance of your life?", "Like a game?"],
+    ["NO", "Would you like to live a life differently?", "With no restrictions of any kind?"],
+  ])("shows the %s follow-up question", (answer, question, sub) => {
+    render(
+      <AdminProvider>
+        <IntroCurtain onOpen={vi.fn()} />
+      </AdminProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: answer }));
+
+    expect(screen.getByRole("heading", { name: question })).toBeInTheDocument();
+    expect(screen.getByText(sub)).toBeInTheDocument();
+    expect(screen.queryByText("QUESTION 2 OF 3")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["YES", "Would you like to relive an instance of your life?"],
+    ["NO", "Would you like to live a life differently?"],
+  ])("ends with no going back when %s is chosen for question two", (firstAnswer, question) => {
+    render(
+      <AdminProvider>
+        <IntroCurtain onOpen={vi.fn()} />
+      </AdminProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: firstAnswer }));
+    expect(screen.getByRole("heading", { name: question })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "NO" }));
+
+    expect(screen.getByText("NO GOING BACK.")).toBeInTheDocument();
+    expect(screen.getByText("You have already entered the game.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ENTER THE GAME ↗" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["YES", "THEN LET US BEGIN."],
+    ["NO", "NO GOING BACK."],
+  ])("shows the %s outcome after question three", (answer, outcome) => {
+    render(
+      <AdminProvider>
+        <IntroCurtain onOpen={vi.fn()} />
+      </AdminProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "YES" }));
+    fireEvent.click(screen.getByRole("button", { name: "YES" }));
+    expect(screen.getByRole("heading", { name: "Would you like to proceed," })).toBeInTheDocument();
+    expect(
+      screen.getByText("even if it costs you a fraction of your remaining lifespan?"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: answer }));
+
+    expect(screen.getByText(outcome)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ENTER THE GAME ↗" })).toBeInTheDocument();
+    if (answer === "YES") {
+      expect(screen.getByText("You have chosen to proceed.")).toBeInTheDocument();
+    } else {
+      expect(screen.getByText("You have already entered the game.")).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: /CHANGE ANSWER/ })).toBeInTheDocument();
+  });
+
+  it("restarts the questions when changing an answer", () => {
+    render(
+      <AdminProvider>
+        <IntroCurtain onOpen={vi.fn()} />
+      </AdminProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "YES" }));
+    fireEvent.click(screen.getByRole("button", { name: "YES" }));
+    fireEvent.click(screen.getByRole("button", { name: "NO" }));
+    fireEvent.click(screen.getByRole("button", { name: /CHANGE ANSWER/ }));
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Are you satisfied with the life you are living?",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("uses bundled assets for legacy local image paths loaded from Firebase", async () => {
@@ -159,7 +247,11 @@ describe("Admin mode flow", () => {
       }),
       "site_data",
     );
-    expect(screen.getByRole("button", { name: /View Director portrait full size/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: /View Director portrait image full size/i,
+      }),
+    ).toBeInTheDocument();
   });
 
   it("returns to normal mode on refresh while keeping saved content", () => {
@@ -222,14 +314,14 @@ describe("Admin mode flow", () => {
     expect(screen.getByRole("dialog", { name: "Edit Hero Kicker" })).toBeInTheDocument();
   });
 
-  it("makes it clear that character tree names reveal more details", () => {
+  it("reveals character details without a tap hint", () => {
     render(
       <AdminProvider>
         <Characters />
       </AdminProvider>,
     );
 
-    expect(screen.getByText("Tap a name to explore their story below")).toBeInTheDocument();
+    expect(screen.queryByText("Tap a name to explore their story below")).not.toBeInTheDocument();
     const charithaNode = screen.getByRole("button", { name: "Show details for CHARITHA" });
     fireEvent.click(charithaNode);
 
@@ -249,7 +341,7 @@ describe("Admin mode flow", () => {
     );
 
     await waitFor(() => expect(firebase.loadOrSeedFirebaseContent).toHaveBeenCalled());
-    expect(screen.getByText("Swipe to see all 7 episodes")).toBeInTheDocument();
+    expect(screen.getByText("Swipe to see all episodes")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: /part 1/i })).toHaveAttribute(
       "aria-describedby",
       "episode-swipe-hint",

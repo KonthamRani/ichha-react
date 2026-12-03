@@ -15,6 +15,7 @@ type ImageCarouselProps = {
   imageClassName?: string;
   controlsClassName?: string;
   allowFullScreenView?: boolean;
+  maintainMaxSlideHeight?: boolean;
   renderSlide?: (slide: ImageGallerySlide) => ReactNode;
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
@@ -57,6 +58,7 @@ export function ImageCarousel({
   imageClassName,
   controlsClassName,
   allowFullScreenView = true,
+  maintainMaxSlideHeight = false,
   renderSlide,
   loading = "lazy",
   fetchPriority,
@@ -347,6 +349,33 @@ export function ImageCarousel({
 
   if (!currentSlide) return <div ref={containerRef} className={className} />;
 
+  const maxHeightSlides = (
+    <div className="grid w-full">
+      {slides.map((url, index) => (
+        <img
+          key={`${url}-${index}`}
+          src={url}
+          alt={
+            index === currentIndex
+              ? index === 0
+                ? currentAlt
+                : `${label}, image ${index + 1}`
+              : ""
+          }
+          aria-hidden={index !== currentIndex}
+          loading={index === currentIndex ? loading : "lazy"}
+          fetchPriority={index === currentIndex ? fetchPriority : "low"}
+          className={cn(
+            "col-start-1 row-start-1 h-auto w-full object-contain",
+            imageClassName,
+            index !== currentIndex && "invisible",
+          )}
+          draggable={false}
+        />
+      ))}
+    </div>
+  );
+
   return (
     <div
       ref={containerRef}
@@ -356,7 +385,20 @@ export function ImageCarousel({
       }}
       onTouchEnd={handleTouchEnd}
     >
-      {renderSlide && allowFullScreenView ? (
+      {maintainMaxSlideHeight ? (
+        allowFullScreenView ? (
+          <button
+            type="button"
+            onClick={openViewer}
+            aria-label={`View ${label} image full size`}
+            className="pointer-events-auto block w-full cursor-zoom-in border-0 bg-transparent p-0"
+          >
+            {maxHeightSlides}
+          </button>
+        ) : (
+          maxHeightSlides
+        )
+      ) : renderSlide && allowFullScreenView ? (
         <div
           role="button"
           tabIndex={0}
@@ -402,17 +444,6 @@ export function ImageCarousel({
           className={cn(imageClassName)}
           draggable={false}
         />
-      )}
-
-      {allowFullScreenView && (
-        <button
-          type="button"
-          onClick={openViewer}
-          className="pointer-events-auto absolute right-3 bottom-3 z-30 rounded-full border border-brass/60 bg-night/85 px-4 py-1.5 font-display text-[0.65rem] font-semibold tracking-[0.16em] text-ivory shadow-lg backdrop-blur-sm transition-colors hover:bg-brass hover:text-night"
-          aria-label={`View ${label} full size`}
-        >
-          <span className="attention-scale inline-block">◉ TAP TO VIEW</span>
-        </button>
       )}
 
       {slideCount > 1 && (

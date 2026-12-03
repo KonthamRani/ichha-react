@@ -48,6 +48,17 @@ export interface IchhaContent {
     pill: string;
     question: string;
     sub: string;
+    followUps: {
+      afterYes: { question: string; sub: string };
+      afterNo: { question: string; sub: string };
+      proceed: { question: string; sub: string };
+    };
+    outcomes: {
+      begin: string;
+      beginSub: string;
+      noGoingBack: string;
+      noGoingBackSub: string;
+    };
     change: string;
   };
   hero: {
@@ -140,6 +151,26 @@ export const ichha: IchhaContent = {
     "pill": "A question about life",
     "question": "Are you satisfied with the life you are living?",
     "sub": "Take a moment before answering. There is no right or wrong response.",
+    "followUps": {
+      "afterYes": {
+        "question": "Would you like to relive an instance of your life?",
+        "sub": "Like a game?"
+      },
+      "afterNo": {
+        "question": "Would you like to live a life differently?",
+        "sub": "With no restrictions of any kind?"
+      },
+      "proceed": {
+        "question": "Would you like to proceed,",
+        "sub": "even if it costs you a fraction of your remaining lifespan?"
+      }
+    },
+    "outcomes": {
+      "begin": "THEN LET US BEGIN.",
+      "beginSub": "You have chosen to proceed.",
+      "noGoingBack": "NO GOING BACK.",
+      "noGoingBackSub": "You have already entered the game."
+    },
     "change": "← CHANGE ANSWER"
   },
   "hero": {
