@@ -1059,7 +1059,7 @@ export function Ending() {
           <EditBadge path="ending.button" value={e.button} label="Back to Top Button" />
         </div>
       </Reveal>
-      <ActDivider className="relative mt-14 sm:mt-20" />
+      <ActDivider className="absolute inset-x-4 bottom-8 sm:relative sm:inset-auto sm:mt-20" />
     </footer>
   );
 }
