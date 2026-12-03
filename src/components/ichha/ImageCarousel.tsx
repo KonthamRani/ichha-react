@@ -67,6 +67,7 @@ export function ImageCarousel({
   const imageViewportRef = useRef<HTMLDivElement>(null);
   const viewerImageRef = useRef<HTMLImageElement>(null);
   const touchStartX = useRef<number | null>(null);
+  const viewerTouchStart = useRef<{ x: number; y: number } | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isInView, setIsInView] = useState(false);
   const [isDocumentVisible, setIsDocumentVisible] = useState(true);
@@ -114,6 +115,7 @@ export function ImageCarousel({
     setIsPanning(false);
     mousePanStart.current = null;
     touchPanStart.current = null;
+    viewerTouchStart.current = null;
   };
   const openViewer = () => {
     resetViewerZoom();
@@ -273,17 +275,24 @@ export function ImageCarousel({
         second.clientY - first.clientY,
       );
       touchPanStart.current = null;
+      viewerTouchStart.current = null;
       if (distance > 0) pinchStart.current = { distance, zoom: zoomPercent };
       return;
     }
-    if (event.touches.length === 1 && zoomPercent > 100) {
+    if (event.touches.length === 1) {
       const touch = event.touches[0]!;
-      touchPanStart.current = {
-        x: touch.clientX,
-        y: touch.clientY,
-        panX: panOffset.x,
-        panY: panOffset.y,
-      };
+      if (zoomPercent > 100) {
+        viewerTouchStart.current = null;
+        touchPanStart.current = {
+          x: touch.clientX,
+          y: touch.clientY,
+          panX: panOffset.x,
+          panY: panOffset.y,
+        };
+      } else {
+        touchPanStart.current = null;
+        viewerTouchStart.current = { x: touch.clientX, y: touch.clientY };
+      }
     }
   };
 
@@ -332,6 +341,17 @@ export function ImageCarousel({
       };
     } else {
       touchPanStart.current = null;
+    }
+
+    const swipeStart = viewerTouchStart.current;
+    const changedTouch = event.changedTouches[0];
+    viewerTouchStart.current = null;
+    if (zoomPercent <= 100 && swipeStart && changedTouch && event.touches.length === 0) {
+      const deltaX = changedTouch.clientX - swipeStart.x;
+      const deltaY = changedTouch.clientY - swipeStart.y;
+      if (Math.abs(deltaX) >= 50 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        showSlide(currentIndex + (deltaX < 0 ? 1 : -1));
+      }
     }
   };
 
@@ -553,6 +573,7 @@ export function ImageCarousel({
                   onTouchCancel={() => {
                     pinchStart.current = null;
                     touchPanStart.current = null;
+                    viewerTouchStart.current = null;
                   }}
                 >
                   <img

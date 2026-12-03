@@ -177,6 +177,44 @@ describe("ImageCarousel", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("supports horizontal swipes between images in the full-screen viewer", () => {
+    render(
+      <ImageCarousel
+        label="Gallery"
+        currentUrl="https://example.com/first.jpg"
+        currentAlt="First image"
+        gallerySlides={[{ url: "https://example.com/second.jpg" }]}
+        intervalSeconds={5}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("img", { name: "First image" }));
+    const dialog = screen.getByRole("dialog", { name: "Gallery image viewer" });
+    const firstImage = within(dialog).getByRole("img", { name: "First image" });
+    fireEvent.touchStart(firstImage, {
+      touches: [{ identifier: 1, clientX: 240, clientY: 100 }],
+    });
+    fireEvent.touchEnd(firstImage, {
+      touches: [],
+      changedTouches: [{ identifier: 1, clientX: 100, clientY: 105 }],
+    });
+
+    const secondImage = within(dialog).getByRole("img", { name: "Gallery, image 2" });
+    expect(secondImage).toHaveAttribute("src", "https://example.com/second.jpg");
+    fireEvent.touchStart(secondImage, {
+      touches: [{ identifier: 1, clientX: 100, clientY: 100 }],
+    });
+    fireEvent.touchEnd(secondImage, {
+      touches: [],
+      changedTouches: [{ identifier: 1, clientX: 240, clientY: 105 }],
+    });
+
+    expect(within(dialog).getByRole("img", { name: "First image" })).toHaveAttribute(
+      "src",
+      "https://example.com/first.jpg",
+    );
+  });
+
   it("supports zoom and slide navigation inside the viewer", () => {
     render(
       <ImageCarousel
