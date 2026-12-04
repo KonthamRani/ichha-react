@@ -26,9 +26,10 @@ export function EditableText({
   children,
 }: EditableTextProps) {
   const { isAdmin, openTextEditor } = useAdmin();
+  const textClassName = cn(className, multiline && "whitespace-break-spaces");
 
   if (!isAdmin) {
-    return <Tag className={className}>{children ?? value}</Tag>;
+    return <Tag className={textClassName}>{children ?? value}</Tag>;
   }
 
   return (
@@ -59,7 +60,7 @@ export function EditableText({
         }
       }}
       className={cn(
-        className,
+        textClassName,
         "cursor-pointer rounded-[2px] outline-1 outline-dashed outline-brass/70 outline-offset-2 transition-colors hover:bg-brass/15 hover:outline-brass-light",
       )}
     >

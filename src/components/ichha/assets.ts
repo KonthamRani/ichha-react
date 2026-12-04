@@ -10,19 +10,46 @@ import worldBooth from "@/assets/world-booth.webp";
 import worldFrozen from "@/assets/world-frozen.webp";
 import worldInterface from "@/assets/world-interface.webp";
 
+const bundledAssetUrl = (url: string, filename: string) =>
+  import.meta.env.DEV ? `/src/assets/${filename}` : url;
+
+const bundledAssets = {
+  "stage-wide.webp": bundledAssetUrl(stageWide, "stage-wide.webp"),
+  "stage-tall.webp": bundledAssetUrl(stageTall, "stage-tall.webp"),
+  "curtain.webp": bundledAssetUrl(curtain, "curtain.webp"),
+  "still-kamal-janu.webp": bundledAssetUrl(stillKamalJanu, "still-kamal-janu.webp"),
+  "still-parents.webp": bundledAssetUrl(stillParents, "still-parents.webp"),
+  "still-papaiah.webp": bundledAssetUrl(stillPapaiah, "still-papaiah.webp"),
+  "still-charitha.webp": bundledAssetUrl(stillCharitha, "still-charitha.webp"),
+  "world-ordinary.webp": bundledAssetUrl(worldOrdinary, "world-ordinary.webp"),
+  "world-booth.webp": bundledAssetUrl(worldBooth, "world-booth.webp"),
+  "world-frozen.webp": bundledAssetUrl(worldFrozen, "world-frozen.webp"),
+  "world-interface.webp": bundledAssetUrl(worldInterface, "world-interface.webp"),
+};
+
 export const defaultImages = {
-  stageWide,
-  stageTall,
-  curtain,
+  stageWide: bundledAssets["stage-wide.webp"],
+  stageTall: bundledAssets["stage-tall.webp"],
+  curtain: bundledAssets["curtain.webp"],
   directorPortrait: "",
-  stills: [stillKamalJanu, stillParents, stillPapaiah, stillCharitha],
+  stills: [
+    bundledAssets["still-kamal-janu.webp"],
+    bundledAssets["still-parents.webp"],
+    bundledAssets["still-papaiah.webp"],
+    bundledAssets["still-charitha.webp"],
+  ],
   stillAlts: [
     "Two cups of coffee by a window over the city at night",
     "A worn table with old books inside a village home",
     "A tent of jars and herbs beside a highway at dusk",
     "A desk lamp lighting a stack of books and a game controller",
   ],
-  worlds: [worldOrdinary, worldBooth, worldFrozen, worldInterface],
+  worlds: [
+    bundledAssets["world-ordinary.webp"],
+    bundledAssets["world-booth.webp"],
+    bundledAssets["world-frozen.webp"],
+    bundledAssets["world-interface.webp"],
+  ],
   worldAlts: [
     "A narrow, lived-in street at dusk",
     "A curtained booth standing alone in a busy mall",
@@ -34,17 +61,7 @@ export const defaultImages = {
 };
 
 const legacyBundledAssetUrls: Record<string, string> = {
-  "stage-wide.webp": stageWide,
-  "stage-tall.webp": stageTall,
-  "curtain.webp": curtain,
-  "still-kamal-janu.webp": stillKamalJanu,
-  "still-parents.webp": stillParents,
-  "still-papaiah.webp": stillPapaiah,
-  "still-charitha.webp": stillCharitha,
-  "world-ordinary.webp": worldOrdinary,
-  "world-booth.webp": worldBooth,
-  "world-frozen.webp": worldFrozen,
-  "world-interface.webp": worldInterface,
+  ...bundledAssets,
 };
 
 export function normalizeBundledImageUrl(url: string): string {
@@ -64,8 +81,20 @@ export function normalizeBundledImageUrl(url: string): string {
     return url;
   }
 
-  const filename = pathname.split("/").pop()?.toLowerCase();
-  return filename ? (legacyBundledAssetUrls[filename] ?? url) : url;
+  const normalizedPath = pathname.toLowerCase();
+  const filename = normalizedPath.split("/").pop();
+  if (!filename) return url;
+
+  const bundledAsset = Object.entries(legacyBundledAssetUrls).find(([assetName]) => {
+    const stem = assetName.slice(0, -".webp".length);
+    return (
+      filename === assetName ||
+      (normalizedPath.startsWith("/assets/") &&
+        filename.startsWith(`${stem}-`) &&
+        filename.endsWith(".webp"))
+    );
+  });
+  return bundledAsset?.[1] ?? url;
 }
 
 export const img = defaultImages;

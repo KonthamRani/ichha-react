@@ -82,7 +82,15 @@ export interface IchhaContent {
     part1: { pill: string; title: string; lead: string };
     episodes: Episode[];
     gate1: { kicker: string; title: string[]; note: string | null; button: string };
-    part2: { eyebrow: string; title: string[]; intro: string; pill: string; lead: string; small: string | null };
+    part2: {
+      eyebrow: string;
+      title: string[];
+      intro: string;
+      pages: { pill: string; lead: string }[];
+      pill?: string;
+      lead?: string;
+      small?: string | null;
+    };
     gate2: { kicker: string; title: string[]; note: string | null; button: string };
     part3: { eyebrow: string; title: string[]; intro: string; pill: string; lead: string; small: string | null };
   };
@@ -98,7 +106,6 @@ export interface IchhaContent {
     title: string[];
     intro: string;
     worlds: { pill: string; title: string[]; text: string; swatches: string[] }[];
-    note: string;
   };
   technical: {
     eyebrow: string;
@@ -332,12 +339,20 @@ export const ichha: IchhaContent = {
       "eyebrow": "Part 2",
       "title": [
         "CHARITHA",
-        "× PAPAIAH"
+        "×",
+        "PAPAIAH"
       ],
-      "intro": "A new story moves into view. The detailed Charitha–Papaiah synopsis will be added from your story material.",
-      "pill": "Part 2 · Brief synopsis",
-      "lead": "This part follows Charitha and Papaiah. Its narrative summary and the way their stories connect will be written here once you provide the approved synopsis.",
-      "small": "Reserved for the Charitha × Papaiah story. No plot events have been invented for this draft."
+      "intro": "Part 2 follows Charitha and Papaiah through their separate stories.",
+      "pages": [
+        {
+          "pill": "Part 2 · Charitha",
+          "lead": "Charitha's story synopsis will be added from your story material."
+        },
+        {
+          "pill": "Part 2 · Papaiah",
+          "lead": "Papaiah's story synopsis will be added from your story material."
+        }
+      ]
     },
     "gate2": {
       "kicker": "End of Part 2",
@@ -586,8 +601,7 @@ export const ichha: IchhaContent = {
           "#6e956e"
         ]
       }
-    ],
-    "note": "The images in this draft are illustrative mood studies for each world. Final reference images and visual assets can replace them later."
+    ]
   },
   "technical": {
     "eyebrow": "05 / How ICHHA works",

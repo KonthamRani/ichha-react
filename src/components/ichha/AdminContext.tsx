@@ -24,6 +24,7 @@ import {
 import { defaultImages, normalizeBundledImageUrl } from "./assets";
 
 const LOCAL_CACHE_KEY = "ichha_site_content_v1";
+const FIREBASE_SAVE_TIMEOUT_MS = 20_000;
 
 export type TextEditRequest = {
   kind: "text";
@@ -292,19 +293,43 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setSaveFeedback(null);
     persistLocalDraft(nextData);
 
-    if (!isFirebaseConfigured()) {
-      setIsSaving(false);
-      setFirebaseStatus("unconfigured");
-      setSaveFeedback({
-        type: "error",
-        text: "Firebase is not configured. This change is saved only in this browser.",
-      });
-      return false;
-    }
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (!isFirebaseConfigured()) {
+        setFirebaseStatus("unconfigured");
+        setSaveFeedback({
+          type: "error",
+          text: "Firebase is not configured. This change is saved only in this browser.",
+        });
+        return false;
+      }
 
-    const res = await saveFirebaseContent(nextData, activeDocId);
-    setIsSaving(false);
-    if (res.ok) {
+      const res = await Promise.race([
+        saveFirebaseContent(nextData, activeDocId),
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(
+            () =>
+              reject(
+                new Error(
+                  "Timed out after 20 seconds. The draft remains saved in this browser; check your connection and retry.",
+                ),
+              ),
+            FIREBASE_SAVE_TIMEOUT_MS,
+          );
+        }),
+      ]);
+
+      if (!res.ok) {
+        const message = res.error ?? "Unable to save to Firestore.";
+        setFirebaseStatus("error");
+        setFirebaseMessage(message);
+        setSaveFeedback({
+          type: "error",
+          text: `Firebase save failed: ${message}`,
+        });
+        return false;
+      }
+
       setFirebaseStatus("loaded");
       setFirebaseMessage(`Connected (${FIREBASE_COLLECTION}/${activeDocId})`);
       setSaveFeedback({
@@ -312,14 +337,18 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         text: `Change saved to Firebase (${FIREBASE_COLLECTION}/${activeDocId}).`,
       });
       return true;
-    } else {
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       setFirebaseStatus("error");
-      setFirebaseMessage(res.error ?? "Unable to save to Firestore.");
+      setFirebaseMessage(message);
       setSaveFeedback({
         type: "error",
-        text: `Firebase save failed: ${res.error ?? "Unknown error"}`,
+        text: `Firebase save failed: ${message}`,
       });
       return false;
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      setIsSaving(false);
     }
   }, [activeDocId, persistLocalDraft]);
 

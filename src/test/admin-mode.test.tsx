@@ -1,12 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as firebase from "@/lib/firebase";
 import { AdminProvider, useAdmin } from "@/components/ichha/AdminContext";
 import { AdminUI } from "@/components/ichha/AdminUI";
-import { Characters, Director, Episodes } from "@/components/ichha/Acts";
+import { Characters, Director, Episodes, Mood } from "@/components/ichha/Acts";
 import { Hero } from "@/components/ichha/Hero";
 import { IntroCurtain } from "@/components/ichha/IntroCurtain";
 import { defaultImages } from "@/components/ichha/assets";
+import { EditableText } from "@/components/ichha/Editable";
 
 function ImageUrlProbe() {
   const { data, firebaseStatus } = useAdmin();
@@ -19,6 +20,28 @@ function ImageUrlProbe() {
       </output>
     </>
   );
+}
+
+function MultilineTextProbe() {
+  const { data, firebaseStatus, registerBrandClick } = useAdmin();
+  return (
+    <>
+      <output data-testid="firebase-status">{firebaseStatus}</output>
+      <h1 onClick={registerBrandClick}>ICHHA</h1>
+      <EditableText
+        as="p"
+        multiline
+        path="series.paragraphs.0"
+        value={data.series.paragraphs[0]!}
+        label="Series Paragraph"
+      />
+    </>
+  );
+}
+
+function AdminUnlockProbe() {
+  const { registerBrandClick } = useAdmin();
+  return <h1 onClick={registerBrandClick}>ADMIN UNLOCK</h1>;
 }
 
 describe("Admin mode flow", () => {
@@ -154,6 +177,31 @@ describe("Admin mode flow", () => {
     );
   });
 
+  it("does not render the retired mood-board note from saved Firebase content", async () => {
+    const retiredNote =
+      "The images in this draft are illustrative mood studies for each world. Final reference images and visual assets can replace them later.";
+    vi.mocked(firebase.loadOrSeedFirebaseContent).mockImplementation(async (defaults) => ({
+      status: "loaded",
+      data: {
+        ...defaults,
+        mood: { ...defaults.mood, note: retiredNote },
+      },
+      docId: "site_data",
+    }));
+
+    render(
+      <AdminProvider>
+        <Mood />
+        <ImageUrlProbe />
+      </AdminProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("firebase-status")).toHaveTextContent("loaded"),
+    );
+    expect(screen.queryByText(retiredNote)).not.toBeInTheDocument();
+  });
+
   it("saves each text and image change to Firebase only after Apply Change", async () => {
     render(
       <AdminProvider>
@@ -197,6 +245,7 @@ describe("Admin mode flow", () => {
 
     expect(screen.getByText("Updated Hero Kicker")).toBeInTheDocument();
     await screen.findByRole("status");
+    expect(screen.queryByRole("dialog", { name: "Edit Hero Kicker" })).not.toBeInTheDocument();
     expect(firebase.saveFirebaseContent).toHaveBeenCalledTimes(1);
     expect(firebase.saveFirebaseContent).toHaveBeenLastCalledWith(
       expect.objectContaining({ hero: expect.objectContaining({ kicker: "Updated Hero Kicker" }) }),
@@ -285,7 +334,44 @@ describe("Admin mode flow", () => {
     );
 
     expect(screen.queryByRole("complementary", { name: "Admin edit mode controls" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "An experience beyond imagination" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Persisted Kicker")).toBeInTheDocument();
+
+    const refreshedTitle = screen.getByRole("heading", { name: "ICHHA" });
+    for (let i = 0; i < 4; i++) fireEvent.click(refreshedTitle);
+    expect(screen.queryByRole("dialog", { name: "Admin PIN verification" })).not.toBeInTheDocument();
+    fireEvent.click(refreshedTitle);
+    expect(screen.getByRole("dialog", { name: "Admin PIN verification" })).toBeInTheDocument();
+  });
+
+  it("preserves pasted line breaks and whitespace in multiline text edits", async () => {
+    const pastedText = "First paragraph.\r\n\r\n  Indented  line.  \r\nLast paragraph.";
+    const expectedText = pastedText.replace(/\r\n/g, "\n");
+
+    render(
+      <AdminProvider>
+        <MultilineTextProbe />
+        <AdminUI />
+      </AdminProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("firebase-status")).toHaveTextContent("loaded"),
+    );
+
+    const ichhaTitle = screen.getByRole("heading", { name: "ICHHA" });
+    for (let i = 0; i < 5; i++) fireEvent.click(ichhaTitle);
+    fireEvent.change(screen.getByLabelText("Admin PIN"), { target: { value: "1234" } });
+    fireEvent.click(screen.getByRole("button", { name: "UNLOCK" }));
+
+    fireEvent.click(screen.getByText(/ICHHA follows an anthology of four stories/));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: pastedText } });
+    fireEvent.click(screen.getByRole("button", { name: "APPLY CHANGE" }));
+
+    const renderedParagraph = await screen.findByTitle("Edit Series Paragraph");
+    expect(renderedParagraph).toHaveClass("whitespace-break-spaces");
+    expect(renderedParagraph.textContent).toBe(expectedText);
   });
 
   it("keeps the editor open when Firebase rejects an applied change", async () => {
@@ -312,6 +398,43 @@ describe("Admin mode flow", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Permission denied");
     expect(screen.getByRole("dialog", { name: "Edit Hero Kicker" })).toBeInTheDocument();
+  });
+
+  it("releases the editor and reports an error when a Firebase save times out", async () => {
+    vi.mocked(firebase.saveFirebaseContent).mockImplementation(
+      () => new Promise<{ ok: boolean; error?: string }>(() => {}),
+    );
+
+    render(
+      <AdminProvider>
+        <Hero entered={true} />
+        <AdminUI />
+      </AdminProvider>,
+    );
+
+    const ichhaTitle = screen.getByRole("heading", { name: "ICHHA" });
+    for (let i = 0; i < 5; i++) fireEvent.click(ichhaTitle);
+    fireEvent.change(screen.getByLabelText("Admin PIN"), { target: { value: "1234" } });
+    fireEvent.click(screen.getByRole("button", { name: "UNLOCK" }));
+
+    fireEvent.click(screen.getByText("An experience beyond imagination"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Pending Kicker" } });
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "APPLY CHANGE" }));
+      expect(screen.getByRole("button", { name: "SAVING..." })).toBeDisabled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+
+      expect(screen.getByRole("alert")).toHaveTextContent(/timed out after 20 seconds/i);
+      expect(screen.getByRole("dialog", { name: "Edit Hero Kicker" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "APPLY CHANGE" })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reveals character details without a tap hint", () => {
@@ -349,22 +472,113 @@ describe("Admin mode flow", () => {
   });
 
   it("reveals Parts 2 and 3 only after their gates are entered", async () => {
+    const part2Footnote =
+      "Reserved for the Charitha–Papaiah story. No plot events have been invented for this draft.";
+    vi.mocked(firebase.loadOrSeedFirebaseContent).mockImplementation(async (defaults) => ({
+      status: "loaded",
+      data: {
+        ...defaults,
+        episodic: {
+          ...defaults.episodic,
+          part2: { ...defaults.episodic.part2, small: part2Footnote },
+        },
+      },
+      docId: "site_data",
+    }));
+
     render(
       <AdminProvider>
         <Episodes />
+        <ImageUrlProbe />
       </AdminProvider>,
     );
 
-    await waitFor(() => expect(firebase.loadOrSeedFirebaseContent).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByTestId("firebase-status")).toHaveTextContent("loaded"),
+    );
     expect(screen.getByText("End of Part 1")).toBeInTheDocument();
     expect(screen.queryByText("Part 2", { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText("Part 3", { exact: true })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /ENTER PART 2/i }));
     expect(await screen.findByText("Part 2", { exact: true })).toBeInTheDocument();
+    const part2Title = screen.getByRole("heading", { name: "CHARITHA × PAPAIAH" });
+    expect(Array.from(part2Title.querySelectorAll("span")).map((line) => line.textContent)).toEqual([
+      "CHARITHA",
+      "×",
+      "PAPAIAH",
+    ]);
+    expect(part2Title.parentElement).toHaveClass("text-center");
+    expect(screen.getByRole("heading", { name: "CHARITHA", level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous Part 2 page" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next Part 2 page" })).toBeEnabled();
+    expect(screen.queryByText(part2Footnote)).not.toBeInTheDocument();
+    expect(screen.queryByText("1 / 2")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next Part 2 page" }));
+    expect(screen.getByRole("heading", { name: "PAPAIAH", level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous Part 2 page" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next Part 2 page" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous Part 2 page" }));
+    expect(screen.getByRole("heading", { name: "CHARITHA", level: 3 })).toBeInTheDocument();
     expect(screen.queryByText("Part 3", { exact: true })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /ENTER PART 3/i }));
     expect(await screen.findByText("Part 3", { exact: true })).toBeInTheDocument();
+    const part3Title = screen.getByRole("heading", { name: "THE PARENTS" });
+    expect(part3Title.parentElement).toHaveClass("text-center");
+    const part3Root = part3Title.closest(".curtain-rise");
+    const part3Footer = part3Root?.querySelector("footer");
+    expect(part3Footer).toBeInTheDocument();
+    expect(part3Footer?.querySelectorAll("button")).toHaveLength(0);
+    expect(part3Footer?.querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("saves Charitha and Papaiah Part 2 story text independently", async () => {
+    const papaiahStory = "Papaiah's story synopsis will be added from your story material.";
+    const charithaStory = "Charitha's story has its own saved synopsis.";
+
+    render(
+      <AdminProvider>
+        <Episodes />
+        <ImageUrlProbe />
+        <AdminUnlockProbe />
+        <AdminUI />
+      </AdminProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("firebase-status")).toHaveTextContent("loaded"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /ENTER PART 2/i }));
+
+    const unlockHeading = screen.getByRole("heading", { name: "ADMIN UNLOCK" });
+    for (let i = 0; i < 5; i++) fireEvent.click(unlockHeading);
+    fireEvent.change(screen.getByLabelText("Admin PIN"), { target: { value: "1234" } });
+    fireEvent.click(screen.getByRole("button", { name: "UNLOCK" }));
+
+    fireEvent.click(screen.getByTitle("Edit Part Lead"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: charithaStory } });
+    fireEvent.click(screen.getByRole("button", { name: "APPLY CHANGE" }));
+
+    expect(await screen.findByText(charithaStory)).toBeInTheDocument();
+    expect(firebase.saveFirebaseContent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        episodic: expect.objectContaining({
+          part2: expect.objectContaining({
+            pages: [
+              expect.objectContaining({ lead: charithaStory }),
+              expect.objectContaining({ lead: papaiahStory }),
+            ],
+          }),
+        }),
+      }),
+      "site_data",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next Part 2 page" }));
+    expect(screen.getByText(papaiahStory)).toBeInTheDocument();
+    expect(screen.queryByText(charithaStory)).not.toBeInTheDocument();
   });
 });

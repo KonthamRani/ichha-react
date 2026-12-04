@@ -8,6 +8,7 @@ import { ActDivider, Corners, Rule } from "./Ornament";
 import { Reveal } from "./Reveal";
 import { SectionHead } from "./SectionHead";
 import { ImageCarousel } from "./ImageCarousel";
+import { TimeExchangeDial } from "./TimeExchangeDial";
 
 /* ---------------- 01 The Series ---------------- */
 export function Series() {
@@ -148,56 +149,121 @@ function Gate({
 function PartReveal({
   p,
   basePath,
+  pageTitleIndices,
 }: {
   p: {
     eyebrow: string;
     title: readonly string[];
     intro: string;
-    pill: string;
-    lead: string;
-    small: string | null;
+    pill?: string;
+    lead?: string;
+    small?: string | null;
+    pages?: readonly { pill: string; lead: string }[];
   };
   basePath: string;
+  pageTitleIndices?: readonly [number, number];
 }) {
+  const [pageIndex, setPageIndex] = useState(0);
+  const title = pageTitleIndices
+    ? [
+        p.title[0] ?? "CHARITHA",
+        "×",
+        p.title[2] ?? p.title[1]?.replace(/^\s*×\s*/, "") ?? "PAPAIAH",
+      ]
+    : p.title;
+  const currentTitleIndex = pageTitleIndices?.[pageIndex];
+  const currentPage = p.pages?.[pageIndex];
+  const contentPath = currentPage ? `${basePath}.pages.${pageIndex}` : basePath;
+  const pill = currentPage?.pill ?? p.pill;
+  const lead = currentPage?.lead ?? p.lead;
+  const pageCount = p.pages?.length ?? 0;
+
   return (
-    <div className="curtain-rise mx-auto mt-14 max-w-4xl sm:mt-20">
-      <SectionHead
-        eyebrow={p.eyebrow}
-        title={p.title}
-        intro={p.intro}
-        align="center"
-        eyebrowPath={`${basePath}.eyebrow`}
-        titlePath={`${basePath}.title`}
-        introPath={`${basePath}.intro`}
-      />
-      <div className="parchment relative mx-auto mt-8 max-w-2xl px-5 py-8 text-center sm:mt-10 sm:px-8 sm:py-10">
-        <EditableText
-          as="p"
-          path={`${basePath}.pill`}
-          value={p.pill}
-          label="Part Pill"
-          className="engraved text-[0.68rem] tracking-[0.26em] text-ink-soft sm:text-[0.7rem] sm:tracking-[0.3em]"
+    <div className="curtain-rise mx-auto mt-14 grid max-w-6xl gap-5 sm:mt-20 sm:gap-6 md:grid-cols-[15rem_1fr]">
+      <div className="min-w-0 md:col-start-2">
+        <SectionHead
+          eyebrow={p.eyebrow}
+          title={title}
+          intro={p.intro}
+          align="center"
+          eyebrowPath={`${basePath}.eyebrow`}
+          titlePath={`${basePath}.title`}
+          introPath={`${basePath}.intro`}
         />
-        <EditableText
-          as="p"
-          multiline
-          path={`${basePath}.lead`}
-          value={p.lead}
-          label="Part Lead"
-          className="mt-4 font-serif text-[1.18rem] leading-relaxed text-ink sm:text-[1.3rem]"
-        />
-        {p.small && (
-          <p className="mt-5 inline-flex items-center gap-2 border border-ink/25 px-3.5 py-2 text-[0.82rem] text-ink-soft sm:mt-6 sm:px-4 sm:text-[0.85rem]">
-            <span aria-hidden>⌧</span>
+        <div className="parchment relative mt-8 w-full px-5 py-8 text-left sm:mt-10 sm:px-10 sm:py-12 md:px-16 md:py-14">
+          {currentTitleIndex !== undefined && (
             <EditableText
-              as="span"
-              multiline
-              path={`${basePath}.small`}
-              value={p.small}
-              label="Part Footnote"
+              as="h3"
+              path={`${basePath}.title.${currentTitleIndex}`}
+              value={title[currentTitleIndex] ?? ""}
+              label={`Part 2 Page ${pageIndex + 1} Heading`}
+              className="text-center font-display text-[clamp(1.5rem,4vw,2.5rem)] font-bold tracking-[0.08em] text-ink"
             />
-          </p>
-        )}
+          )}
+          {pill && (
+            <EditableText
+              as="p"
+              path={`${contentPath}.pill`}
+              value={pill}
+              label="Part Pill"
+              className="engraved text-[0.68rem] tracking-[0.26em] text-ink-soft sm:text-[0.7rem] sm:tracking-[0.3em]"
+            />
+          )}
+          {lead && (
+            <EditableText
+              as="p"
+              multiline
+              path={`${contentPath}.lead`}
+              value={lead}
+              label="Part Lead"
+              className="mt-4 font-serif text-[1.18rem] leading-relaxed text-ink sm:text-[1.3rem]"
+            />
+          )}
+          {p.small && !pageTitleIndices && (
+            <p className="mt-5 inline-flex items-center gap-2 border border-ink/25 px-3.5 py-2 text-[0.82rem] text-ink-soft sm:mt-6 sm:px-4 sm:text-[0.85rem]">
+              <span aria-hidden>⌧</span>
+              <EditableText
+                as="span"
+                multiline
+                path={`${basePath}.small`}
+                value={p.small}
+                label="Part Footnote"
+              />
+            </p>
+          )}
+          {p.pages ? (
+            <nav
+              aria-label="Part 2 page navigation"
+              className="mt-8 flex items-center justify-between gap-2 border-t border-ink/20 pt-5 sm:mt-10 sm:gap-4 sm:pt-6"
+            >
+              <button
+                type="button"
+                aria-label="Previous Part 2 page"
+                disabled={pageIndex === 0}
+                onClick={() => setPageIndex((current) => Math.max(0, current - 1))}
+                className="min-h-11 min-w-28 border border-ink/25 bg-ink/5 px-3 py-2 font-display text-[0.7rem] font-semibold tracking-[0.16em] text-ink transition-colors hover:border-ink/50 hover:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-55 sm:text-[0.72rem] sm:tracking-[0.2em]"
+              >
+                ← PREVIOUS
+              </button>
+              <Emblem className="size-8 shrink-0 opacity-70" />
+              <button
+                type="button"
+                aria-label="Next Part 2 page"
+                disabled={pageIndex === pageCount - 1}
+                onClick={() =>
+                  setPageIndex((current) => Math.min(pageCount - 1, current + 1))
+                }
+                className="min-h-11 min-w-28 border border-ink/25 bg-ink/5 px-3 py-2 font-display text-[0.7rem] font-semibold tracking-[0.16em] text-ink transition-colors hover:border-ink/50 hover:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-55 sm:text-[0.72rem] sm:tracking-[0.2em]"
+              >
+                NEXT →
+              </button>
+            </nav>
+          ) : (
+            <footer className="mt-8 flex items-center justify-center border-t border-ink/20 pt-5 sm:mt-10 sm:pt-6">
+              <Emblem className="size-8 shrink-0 opacity-70" />
+            </footer>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -369,7 +435,13 @@ export function Episodes() {
         </div>
 
         {part === 1 && <Gate g={e.gate1} basePath="episodic.gate1" onEnter={() => setPart(2)} />}
-        {part >= 2 && <PartReveal p={e.part2} basePath="episodic.part2" />}
+        {part >= 2 && (
+          <PartReveal
+            p={e.part2}
+            basePath="episodic.part2"
+            pageTitleIndices={[0, 2]}
+          />
+        )}
         {part === 2 && <Gate g={e.gate2} basePath="episodic.gate2" onEnter={() => setPart(3)} />}
         {part >= 3 && <PartReveal p={e.part3} basePath="episodic.part3" />}
       </div>
@@ -731,14 +803,6 @@ export function Mood() {
               <span key={c} className="flex-1" style={{ background: c }} />
             ))}
           </div>
-          <EditableText
-            as="p"
-            multiline
-            path="mood.note"
-            value={m.note}
-            label="Mood Board Note"
-            className="mx-auto mt-6 max-w-xl font-serif text-[0.95rem] italic text-ivory/55 sm:mt-8 sm:text-[1rem]"
-          />
         </Reveal>
       </div>
     </section>
@@ -781,22 +845,7 @@ export function Technical() {
           </div>
         </div>
         <div className="md:sticky md:top-24 md:self-start">
-          <Reveal
-            mode="light"
-            className="wood relative mx-auto aspect-square w-full max-w-[18.5rem] rounded-full border border-brass/50 p-4 shadow-[0_30px_80px_-20px_oklch(0_0_0/.9)] sm:max-w-[23rem] sm:p-6 md:max-w-[26rem]"
-          >
-            <div className="flex size-full flex-col items-center justify-center rounded-full border border-brass/30 px-3 text-center">
-              <p className="engraved text-[0.6rem] tracking-[0.28em] text-brass sm:text-[0.65rem] sm:tracking-[0.34em]">
-                You give
-              </p>
-              <p className="font-display text-[clamp(1.85rem,7vw,3.6rem)] font-bold brass-text">1:00</p>
-              <Emblem className="my-1.5 size-8 sm:my-2 sm:size-10" />
-              <p className="engraved text-[0.6rem] tracking-[0.28em] text-brass sm:text-[0.65rem] sm:tracking-[0.34em]">
-                You live
-              </p>
-              <p className="font-display text-[clamp(1.85rem,7vw,3.6rem)] font-bold text-game">1:00:00</p>
-            </div>
-          </Reveal>
+          <TimeExchangeDial />
           <ol className="mt-10 space-y-0 sm:mt-12">
             {t.steps.map((s, n) => (
               <Reveal
@@ -1059,7 +1108,7 @@ export function Ending() {
           <EditBadge path="ending.button" value={e.button} label="Back to Top Button" />
         </div>
       </Reveal>
-      <ActDivider className="absolute inset-x-4 bottom-8 sm:relative sm:inset-auto sm:mt-20" />
+      <ActDivider className="absolute inset-x-4 bottom-8 sm:relative sm:inset-auto sm:mt-20 md:absolute md:inset-x-4 md:bottom-8 md:mt-0" />
     </footer>
   );
 }
