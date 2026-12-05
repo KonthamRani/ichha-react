@@ -144,7 +144,7 @@ describe("section label updates", () => {
     expect(labels.titles[2]).toEqual(["THE", "WORLD"]);
   });
 
-  it("prevents The Feel from wrapping in the section heading", () => {
+  it("prevents The World from wrapping in the section heading", () => {
     render(
       <AdminProvider>
         <Mood />

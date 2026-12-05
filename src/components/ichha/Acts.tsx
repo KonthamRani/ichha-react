@@ -9,6 +9,7 @@ import { Reveal } from "./Reveal";
 import { SectionHead } from "./SectionHead";
 import { ImageCarousel } from "./ImageCarousel";
 import { TimeExchangeDial } from "./TimeExchangeDial";
+import eiichiroOdaSignature from "@/assets/eiichiro-oda-signature.png";
 
 /* ---------------- 01 The Series ---------------- */
 export function Series() {
@@ -1052,24 +1053,26 @@ export function Ending() {
         >
           THE END
         </p>
-        <blockquote className="mx-auto mt-5 max-w-2xl sm:mt-7">
-          <EditableText
-            as="p"
-            multiline
-            path="tribute.quote"
-            value={data.tribute.quote}
-            label="Ending Quote"
-            className="font-serif text-[clamp(1.35rem,3vw,2rem)] italic leading-[1.45] text-ivory"
-          />
-          <p className="mt-3 engraved text-[0.68rem] text-brass/80 sm:mt-4 sm:text-[0.72rem]">
-            <span aria-hidden="true">— </span>
+        <blockquote className="wood relative mx-auto mt-5 w-full max-w-2xl px-5 py-5 shadow-[0_30px_70px_-25px_oklch(0_0_0/.9)] outline-1 outline-brass/50 outline-offset-[-7px] sm:mt-7 sm:px-7 sm:py-6">
+          <Corners />
+          <div className="relative z-10">
             <EditableText
-              as="span"
-              path="tribute.attribution"
-              value={data.tribute.attribution}
-              label="Ending Quote Attribution"
+              as="p"
+              multiline
+              path="tribute.quote"
+              value={data.tribute.quote}
+              label="Ending Quote"
+              className="font-serif text-[clamp(1.35rem,3vw,2rem)] italic leading-[1.45] text-ivory"
             />
-          </p>
+            <p className="mt-3 flex items-center justify-end gap-3 text-brass/80 sm:mt-4">
+              <span aria-hidden="true" className="font-serif text-[1.05rem] text-brass/80">—</span>
+              <img
+                src={eiichiroOdaSignature}
+                alt="Eiichiro Oda signature"
+                className="mt-1 h-10 w-auto object-contain sm:h-12"
+              />
+            </p>
+          </div>
         </blockquote>
         <EditableText
           as="p"
@@ -1077,7 +1080,7 @@ export function Ending() {
           path="ending.lead"
           value={e.lead}
           label="Ending Lead"
-          className="mt-5 max-w-2xl border border-dashed border-brass/55 px-5 py-4 engraved text-[0.82rem] leading-[1.8] text-brass/85 sm:mt-7 sm:px-7 sm:py-5 sm:text-[0.88rem]"
+          className="mt-5 max-w-2xl px-5 py-4 engraved text-[0.82rem] leading-[1.8] text-brass/85 sm:mt-7 sm:px-7 sm:py-5 sm:text-[0.88rem]"
         />
         <EditableText
           as="p"

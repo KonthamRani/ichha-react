@@ -547,7 +547,7 @@ export const ichha: IchhaContent = {
       },
       {
         pill: "02 / The game",
-        title: ["ICHHA", "WORLD"],
+        title: ["ICHHA", "BOOTH"],
         text: "Isolated, uncanny and controlled spaces. The booth is simple but unsettling; the game world can suspend ordinary reality and make familiar places feel unfamiliar.",
       },
       {
