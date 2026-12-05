@@ -1058,7 +1058,7 @@ export function Ending() {
       id="ending"
       data-section="ENDING"
       className={cn(
-        "relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-night px-4 py-20 text-center sm:min-h-0 sm:px-6 sm:py-28 md:py-32",
+        "relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-night px-4 py-20 text-center sm:px-6 sm:py-28 md:py-32",
         isAdmin && "pb-32 sm:pb-36",
       )}
     >

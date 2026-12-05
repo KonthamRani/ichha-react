@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ICHHA — The Time Exchange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --gold:#d9b06a; --gold-dim:#9c7a47; --ink:#050204; --crimson:#ff4a3a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:var(--ink); }
+  body { font-family: 'Cormorant Garamond', Georgia, serif; color:#e9d4a8; -webkit-font-smoothing: antialiased; }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; touch-action:none; }
+  #c.can-grab { cursor:grab; } #c.grabbing { cursor:grabbing; }
+
+  .ui { position:relative; z-index:1; height:100vh; height:100svh; display:flex; flex-direction:column; align-items:center;
+        padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); pointer-events:none; }
+  .brand { text-align:center; opacity:0; animation: rise 1.2s .15s cubic-bezier(.2,.7,.2,1) forwards; }
+  .brand .mark { display:flex; align-items:center; justify-content:center; gap:16px;
+    font: 700 clamp(17px, 2.6vw, 24px) Cinzel, serif; letter-spacing:.55em; padding-left:.55em;
+    background: linear-gradient(180deg,#fff0c8 0%,#e2bb73 45%,#9a6d33 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .brand .mark::before, .brand .mark::after { content:""; width:clamp(28px,7vw,70px); height:1px; background:linear-gradient(90deg,transparent,#b8904f); }
+  .brand .mark::after { transform:scaleX(-1); }
+  .brand .sub { margin-top:2px; font-style:italic; font-weight:500; font-size:clamp(14px,1.9vw,17px); color:#a8875a; letter-spacing:.06em; }
+
+  .stage { flex:1 1 auto; width:100%; min-height:0; position:relative; }
+
+  .panel { width:min(94vw, 560px); display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.6vh,14px);
+    opacity:0; animation: rise 1.2s .35s cubic-bezier(.2,.7,.2,1) forwards; }
+  .ledger { width:100%; display:flex; align-items:center; gap:18px; }
+  .rule { flex:1; height:1px; position:relative; background:linear-gradient(90deg,transparent,#a5814a 70%,#d9b06a); }
+  .rule.r { transform:scaleX(-1); }
+  .rule::after { content:""; position:absolute; right:-3px; top:-3px; width:7px; height:7px; transform:rotate(45deg);
+    background:linear-gradient(135deg,#ffe3a6,#a5763a); box-shadow:0 0 8px #e7b56a88; }
+  .ledger-body { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+  .caption { font: 600 clamp(9.5px,1.3vw,11px) Cinzel, serif; letter-spacing:.42em; padding-left:.42em; color:#b8935a; text-transform:uppercase; white-space:nowrap; }
+  .value { display:flex; align-items:baseline; gap:10px; line-height:1; white-space:nowrap; }
+  .value .num { font: 600 clamp(34px,6vw,50px) Cinzel, serif; letter-spacing:.04em;
+    background:linear-gradient(180deg,#ff9a80 0%,#ff4334 50%,#a8121b 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter: drop-shadow(0 0 14px #ff2a1a55); }
+  .value .unit { font: italic 600 clamp(20px,3.2vw,28px) 'Cormorant Garamond', serif; color:#e0705f; }
+  .value.bump .num { animation: bump .45s cubic-bezier(.2,.8,.2,1); }
+
+  .controls { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  .controls button { pointer-events:auto; cursor:pointer; font: 600 12px Cinzel, serif; letter-spacing:.16em; color:#f0d8a6;
+    padding:11px 18px 10px; border-radius:999px; border:1px solid transparent; min-width:84px;
+    background: linear-gradient(180deg,#22100f,#0c0506) padding-box, linear-gradient(180deg,#f6d999,#7b5527 55%,#caa05c) border-box;
+    box-shadow: 0 8px 22px #000a, inset 0 1px 0 #ffe2a826; transition: transform .18s, box-shadow .25s, color .2s; }
+  .controls button small { font-size:10px; letter-spacing:.12em; color:#b8935a; margin-left:2px; }
+  .controls button:hover { color:#fff4d8; transform:translateY(-1px); box-shadow: 0 10px 26px #000c, 0 0 22px #e6ae5c30, inset 0 1px 0 #ffe2a840; }
+  .controls button:active { transform:translateY(0) scale(.97); }
+  .controls button:focus-visible { outline:2px solid #e6be78; outline-offset:3px; }
+  .controls .ghost { background: linear-gradient(180deg,#0b0405,#0b0405) padding-box, linear-gradient(180deg,#6d5230,#3a2a18) border-box; color:#b8935a; min-width:auto; }
+  .hint { margin:0; font-style:italic; font-size:14px; color:#7f6748; letter-spacing:.03em; }
+
+  @keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  @keyframes bump { 0% { transform:scale(1); } 35% { transform:scale(1.08); } 100% { transform:scale(1); } }
+  @media (max-height: 640px) { .hint, .brand .sub { display:none; } .controls button { padding:9px 14px 8px; } }
+  @media (max-height: 480px) { .brand { display:none; } }
+  @media (prefers-reduced-motion: reduce) { .brand, .panel { animation:none; opacity:1; } }
+</style>
+</head>
+<body>
+  <canvas id="c" tabindex="0" role="slider" aria-label="Real time to exchange, in minutes" aria-valuemin="0" aria-valuemax="240" aria-valuenow="1"></canvas>
+  <div class="ui">
+    <header class="brand">
+      <div class="mark">ICHHA</div>
+      <div class="sub">The Time Exchange</div>
+    </header>
+    <div class="stage" id="stage"></div>
+    <footer class="panel">
+      <div class="ledger" aria-live="polite">
+        <span class="rule"></span>
+        <div class="ledger-body">
+          <span class="caption">Lifespan forfeited</span>
+          <span class="value" id="lifeValue"><span class="num" id="lifeNum">01</span><span class="unit" id="lifeUnit">day</span></span>
+        </div>
+        <span class="rule r"></span>
+      </div>
+      <div class="controls">
+        <button type="button" data-add="5" aria-label="Add 5 minutes">+5 <small>MIN</small></button>
+        <button type="button" data-add="30" aria-label="Add 30 minutes">+30 <small>MIN</small></button>
+        <button type="button" data-add="60" aria-label="Add 60 minutes">+60 <small>MIN</small></button>
+        <button type="button" class="ghost" id="resetTime" aria-label="Reset to one minute">↺ RESET</button>
+      </div>
+      <p class="hint">Turn the dial to trade your hours · arrow keys to fine-tune</p>
+    </footer>
+  </div>
+
+<script>
+(() => {
+const canvas = document.getElementById('c'), stage = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DEG = Math.PI / 180, TAU = Math.PI * 2;
+let seed = 1337; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// ---------- layout state ----------
+let W = 0, H = 0, PR = 1, cx = 0, cy = 0, S = 1, K = 1;   // S = css px per dial unit, K = device px per unit
+let bgLayer = null, dialLayer = null;
+const DL_R = 4.8; // half-size of cached dial layer, in units
+
+const ring = (g, r0, r1) => { g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.arc(0, 0, r0, 0, TAU, true); };
+const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
+const radial = (g, x, y, r0, r1, stops) => { const gr = g.createRadialGradient(x, y, r0, x, y, r1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
+const linear = (g, x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
+
+// ---------- background, halo, drop shadow, dust (cached) ----------
+function buildBg() {
+  const c = document.createElement('canvas'); c.width = W * PR; c.height = H * PR;
+  const g = c.getContext('2d'); g.scale(PR, PR);
+  const M = Math.max(W, H);
+  g.fillStyle = radial(g, W / 2, H / 2 - M * .04, 0, M * .7, [[0, '#3e0e17'], [.32, '#1e070c'], [.7, '#070305'], [1, '#030102']]);
+  g.fillRect(0, 0, W, H);
+  // film grain tile
+  const n = document.createElement('canvas'); n.width = n.height = 128; const ng = n.getContext('2d');
+  const id = ng.createImageData(128, 128);
+  for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 6; }
+  ng.putImageData(id, 0, 0); g.fillStyle = g.createPattern(n, 'repeat'); g.fillRect(0, 0, W, H);
+  // crimson halo
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = radial(g, cx, cy, 0, 8.5 * S, [[0, 'rgba(230,60,40,.42)'], [.35, 'rgba(160,30,26,.18)'], [1, 'rgba(0,0,0,0)']]);
+  g.fillRect(0, 0, W, H);
+  // gold dust (static)
+  seed = 4242;
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * W, y = rnd() * H, r = 0.8 + rnd() * 2.2, a = .15 + rnd() * .45;
+    g.fillStyle = radial(g, x, y, 0, r, [[0, `rgba(255,230,180,${a})`], [.3, `rgba(255,190,110,${a * .6})`], [1, 'rgba(255,160,80,0)']]);
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  g.globalCompositeOperation = 'source-over';
+  // soft drop shadow
+  g.fillStyle = radial(g, cx + .35 * S, cy + .5 * S, 0, 5.6 * S, [[0, 'rgba(0,0,0,.85)'], [.55, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
+  g.fillRect(0, 0, W, H);
+  bgLayer = c;
+}
+
+// ---------- static dial: case, bezel, face, track, hub (cached) ----------
+function buildDial() {
+  const D = Math.ceil(DL_R * 2 * K);
+  const c = document.createElement('canvas'); c.width = c.height = D;
+  const g = c.getContext('2d'); g.translate(D / 2, D / 2); g.scale(K, K);
+  const px = 1 / S, tex = 1024 / 3.95; // tex: units conversion for original texture line widths
+  const lw = w => Math.max(w / tex, .6 * px);
+
+  // face
+  g.save(); ring(g, 1.9, 3.93); g.clip();
+  g.fillStyle = radial(g, 0, 0, 1.8, 3.95, [[0, '#d42a3a'], [.42, '#8e1526'], [1, '#3a0a12']]); g.fillRect(-4, -4, 8, 8);
+  for (let k = 0; k < 66; k++) {
+    const r0 = 2.2 + k * 0.8 / 66; g.beginPath();
+    for (let i = 0; i <= 600; i++) {
+      const t = i / 600 * TAU, r = r0 + Math.sin(t * 42 + k * 0.42) * 0.05;
+      const x = Math.sin(t) * r, y = -Math.cos(t) * r; i ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.save(); g.translate(.004, .006); g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = lw(1.6); g.stroke(); g.restore();
+    g.strokeStyle = 'rgba(255,200,150,.17)'; g.lineWidth = lw(1.6); g.stroke();
+  }
+  ring(g, 3.03, 3.93); g.fillStyle = 'rgba(0,0,0,.2)'; g.fill();
+  for (let r = 3.04; r < 3.93; r += Math.max(2.1 / tex, 1.2 * px)) {
+    circle(g, 0, 0, r); g.strokeStyle = `rgba(255,220,170,${0.012 + 0.02 * Math.random()})`; g.lineWidth = px; g.stroke();
+  }
+  [[2.17, .55, 2.2], [2.99, .6, 2.6], [3.05, .3, 1.3], [3.47, .25, 1.3], [3.89, .55, 2.2]].forEach(([r, a, w]) => {
+    circle(g, 0, 0, r + .004); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = lw(w + 1); g.stroke();
+    circle(g, 0, 0, r); g.strokeStyle = `rgba(222,178,104,${a})`; g.lineWidth = lw(w); g.stroke();
+  });
+  // lacquer sheen + bezel inner shadow
+  g.fillStyle = linear(g, -3, -3.5, 3, 3.5, [[0, 'rgba(255,200,160,.07)'], [.5, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.22)']]); g.fillRect(-4, -4, 8, 8);
+  // glossy lacquer highlights on the red face
+  g.save(); g.globalCompositeOperation = 'screen';
+  g.fillStyle = radial(g, -1.6, -2.1, 0, 2.6, [[0, 'rgba(255,170,160,.42)'], [.45, 'rgba(255,90,80,.12)'], [1, 'rgba(255,60,60,0)']]); g.fillRect(-4, -4, 8, 8);
+  g.fillStyle = radial(g, 1.9, 2.3, 0, 1.8, [[0, 'rgba(255,120,90,.22)'], [1, 'rgba(255,60,40,0)']]); g.fillRect(-4, -4, 8, 8);
+  if (g.createConicGradient) {
+    const fc = g.createConicGradient(-Math.PI / 2, 0, 0);
+    [[0, 'rgba(255,200,190,0)'], [.78, 'rgba(255,200,190,0)'], [.86, 'rgba(255,210,200,.22)'], [.92, 'rgba(255,200,190,0)'], [.3, 'rgba(255,200,190,0)'], [.36, 'rgba(255,170,150,.12)'], [.42, 'rgba(255,200,190,0)']].sort((a, b) => a[0] - b[0]).forEach(([o, c]) => fc.addColorStop(o, c));
+    g.fillStyle = fc; g.fillRect(-4, -4, 8, 8);
+  }
+  g.restore();
+  g.fillStyle = radial(g, .05, .08, 3.55, 3.95, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.45)']]); g.fillRect(-4, -4, 8, 8);
+  g.restore();
+
+  // progress track + thin satin ring
+  circle(g, 0, 0, 2.12); g.strokeStyle = '#1a0708'; g.lineWidth = .068; g.stroke();
+  circle(g, 0, 0, 2.12 - .02); g.strokeStyle = 'rgba(255,190,150,.06)'; g.lineWidth = .01; g.stroke();
+  circle(g, 0, 0, 2.03); g.strokeStyle = '#e0b066'; g.lineWidth = .036; g.stroke();
+
+  // case & bezel
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = .25 * K; g.shadowOffsetX = .05 * K; g.shadowOffsetY = .1 * K;
+  ring(g, 3.91, 4.52);
+  g.fillStyle = radial(g, 0, 0, 3.91, 4.52, [[0, '#4a2c0e'], [.04, '#a8742e'], [.12, '#f2c674'], [.22, '#fff6d6'], [.3, '#ffe7a6'], [.42, '#e9b45e'], [.58, '#c58a3c'], [.72, '#9c6a2a'], [.84, '#6e4818'], [.94, '#432a0c'], [1, '#22140a']]);
+  g.fill(); g.restore();
+  // directional light: bright top-left, shaded bottom-right
+  ring(g, 3.91, 4.52);
+  g.fillStyle = linear(g, -4.5, -4.5, 4.5, 4.5, [[0, 'rgba(255,250,230,.45)'], [.4, 'rgba(255,235,200,.08)'], [.6, 'rgba(0,0,0,0)'], [1, 'rgba(30,10,0,.42)']]); g.fill();
+  if (g.createConicGradient) {
+    // specular streaks along the curved ring
+    const cg = g.createConicGradient(-Math.PI / 2, 0, 0);
+    [[0, 'rgba(255,255,240,0)'], [.08, 'rgba(255,250,230,.25)'], [.14, 'rgba(255,255,240,0)'], [.45, 'rgba(255,255,240,0)'], [.52, 'rgba(255,200,140,.22)'], [.58, 'rgba(255,255,240,0)'], [.76, 'rgba(255,255,240,0)'], [.84, 'rgba(255,255,245,.6)'], [.9, 'rgba(255,255,240,.1)'], [1, 'rgba(255,255,240,0)']].forEach(([o, col]) => cg.addColorStop(o, col));
+    g.save(); ring(g, 4.0, 4.34); g.clip();
+    g.fillStyle = cg; g.fillRect(-5, -5, 10, 10);
+    g.restore();
+  }
+  // crisp highlight line on the crown of the curve + inner lip
+  circle(g, 0, 0, 4.13); g.strokeStyle = 'rgba(255,252,235,.55)'; g.lineWidth = .018; g.stroke();
+  circle(g, 0, 0, 3.97); g.strokeStyle = 'rgba(60,30,5,.6)'; g.lineWidth = .02; g.stroke();
+  // coin-edge fluting
+  g.lineWidth = .016;
+  for (let i = 0; i < 220; i++) {
+    const a = i / 220 * TAU, s = Math.sin(a), co = -Math.cos(a);
+    g.beginPath(); g.moveTo(s * 4.455, co * 4.455); g.lineTo(s * 4.52, co * 4.52);
+    g.strokeStyle = 'rgba(40,22,6,.55)'; g.stroke();
+  }
+  circle(g, 0, 0, 4.52); g.strokeStyle = 'rgba(20,10,2,.8)'; g.lineWidth = .02; g.stroke();
+  circle(g, 0, 0, 3.915); g.strokeStyle = 'rgba(255,226,170,.5)'; g.lineWidth = .012; g.stroke();
+
+  // bezel studs + ruby at 12
+  for (let i = 1; i < 12; i++) {
+    const a = i / 12 * TAU, x = Math.sin(a) * 4.19, y = -Math.cos(a) * 4.19;
+    circle(g, x + .012, y + .02, .05); g.fillStyle = 'rgba(0,0,0,.45)'; g.fill();
+    circle(g, x, y, .05); g.fillStyle = radial(g, x - .018, y - .018, 0, .06, [[0, '#fff3cf'], [.45, '#dcab5e'], [1, '#6b4718']]); g.fill();
+  }
+  circle(g, 0, -4.19, .11); g.strokeStyle = linear(g, -.12, -4.3, .12, -4.08, [[0, '#fff0c4'], [.5, '#c99a55'], [1, '#6b4718']]); g.lineWidth = .036; g.stroke();
+  g.save(); g.shadowColor = 'rgba(255,40,40,.7)'; g.shadowBlur = .18 * K;
+  circle(g, 0, -4.19, .1); g.fillStyle = radial(g, -.035, -4.225, 0, .12, [[0, '#ffb3b5'], [.25, '#e0172a'], [.7, '#9a0816'], [1, '#3a0006']]); g.fill(); g.restore();
+
+  // raised lacquer hub
+  g.save(); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = .3 * K; g.shadowOffsetX = .05 * K; g.shadowOffsetY = .1 * K;
+  circle(g, 0, 0, 2.02); g.fillStyle = '#0c0507'; g.fill(); g.restore();
+  circle(g, 0, 0, 2.02); g.fillStyle = linear(g, 0, -2, 0, 2, [[0, 'rgba(255,225,190,.16)'], [.5, 'rgba(255,225,190,.02)'], [1, 'rgba(0,0,0,.2)']]); g.fill();
+  circle(g, 0, 0, 1.955);
+  g.strokeStyle = linear(g, -2, -2, 2, 2, [[0, '#fff0c4'], [.3, '#e6b86c'], [.6, '#8a5f2b'], [.85, '#d8a75e'], [1, '#6b4718']]); g.lineWidth = .09; g.stroke();
+  circle(g, 0, 0, 1.91); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = .012; g.stroke();
+  dialLayer = c;
+}
+
+// ---------- center medallion display (2D canvas, same as before) ----------
+const dc = document.createElement('canvas'); dc.width = dc.height = 1024; const dg = dc.getContext('2d');
+const grain = document.createElement('canvas'); grain.width = grain.height = 1024;
+{
+  const g = grain.getContext('2d');
+  for (let i = 0; i < 5200; i++) {
+    const x = rnd() * 1024, y = rnd() * 1024, len = 6 + rnd() * 30, an = rnd() * Math.PI * 2, bend = (rnd() - .5) * 10;
+    const ex = x + Math.cos(an) * len, ey = y + Math.sin(an) * len;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + ex) / 2 + bend, (y + ey) / 2 - bend, ex, ey);
+    g.strokeStyle = rnd() < .42 ? `rgba(236,192,120,${.035 + rnd() * .05})` : `rgba(0,0,0,${.08 + rnd() * .08})`;
+    g.lineWidth = .5 + rnd() * 1.2; g.stroke();
+  }
+}
+function drawDisplay(m) {
+  const g = dg; g.clearRect(0, 0, 1024, 1024); g.save();
+  g.beginPath(); g.arc(512, 512, 512, 0, Math.PI * 2); g.clip();
+  const bg = g.createRadialGradient(420, 340, 20, 512, 512, 600);
+  bg.addColorStop(0, '#6a2618'); bg.addColorStop(.5, '#36100f'); bg.addColorStop(1, '#140506');
+  g.fillStyle = bg; g.fillRect(0, 0, 1024, 1024);
+  g.drawImage(grain, 0, 0);
+  const vg = g.createRadialGradient(512, 512, 330, 512, 512, 512); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)');
+  g.fillStyle = vg; g.fillRect(0, 0, 1024, 1024);
+  for (let k = 0; k < 60; k++) {
+    const a = k * 6 * DEG, maj = k % 5 === 0;
+    g.beginPath(); g.arc(512 + Math.sin(a) * 466, 512 - Math.cos(a) * 466, maj ? 3.4 : 1.7, 0, Math.PI * 2);
+    g.fillStyle = maj ? 'rgba(226,182,108,.75)' : 'rgba(214,170,100,.32)'; g.fill();
+  }
+  g.lineWidth = 2; g.strokeStyle = 'rgba(222,178,104,.5)'; g.beginPath(); g.arc(512, 512, 494, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 1; g.strokeStyle = 'rgba(222,178,104,.18)'; g.beginPath(); g.arc(512, 512, 440, 0, Math.PI * 2); g.stroke();
+
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const T = (txt, font, fill, y, ls = 0) => { g.font = font; if ('letterSpacing' in g) g.letterSpacing = ls + 'px'; else ls = 0; g.fillStyle = fill; g.fillText(txt, 512 + ls / 2, y); };
+  const grad = (y0, y1, stops) => { const l = g.createLinearGradient(0, y0, 0, y1); stops.forEach((c, i) => l.addColorStop(i / (stops.length - 1), c)); return l; };
+  const F = 'Cinzel, Georgia, serif', ns = m >= 100 ? 200 : 230;
+
+  g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
+  T(String(m), `500 ${ns}px ${F}`, grad(195, 395, ['#fffaf0', '#ffe2a0', '#e0a84e']), 300, 2);
+  g.shadowColor = 'transparent';
+  g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+  T(m === 1 ? 'REAL MINUTE' : 'REAL MINUTES', `700 66px ${F}`, '#fff1cc', 440, 3);
+  g.shadowColor = 'transparent';
+
+  const dl = g.createLinearGradient(330, 0, 694, 0); dl.addColorStop(0, 'rgba(214,170,100,0)'); dl.addColorStop(.5, 'rgba(226,184,112,.85)'); dl.addColorStop(1, 'rgba(214,170,100,0)');
+  g.fillStyle = dl; g.fillRect(300, 501, 424, 3);
+  g.save(); g.translate(512, 502); g.rotate(Math.PI / 4); g.fillStyle = '#e9c078'; g.fillRect(-7, -7, 14, 14); g.fillStyle = '#2a0a0c'; g.fillRect(-3, -3, 6, 6); g.restore();
+
+  g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
+  T(String(m), `500 ${ns}px ${F}`, grad(520, 720, ['#ffd0c0', '#ff5a44', '#e81c1c']), 624, 2);
+  g.shadowColor = 'transparent';
+  g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+  T(m === 1 ? 'GAME HOUR' : 'GAME HOURS', `700 66px ${F}`, '#ffb4a0', 764, 3);
+  g.shadowColor = 'transparent';
+  const sh = g.createLinearGradient(260, 60, 620, 520); sh.addColorStop(0, 'rgba(255,236,200,.13)'); sh.addColorStop(.55, 'rgba(255,236,200,.02)'); sh.addColorStop(1, 'rgba(255,236,200,0)');
+  g.fillStyle = sh; g.beginPath(); g.ellipse(430, 300, 400, 250, -0.55, 0, Math.PI * 2); g.fill();
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  g.restore();
+}
+
+// ---------- state ----------
+const lifeNum = document.getElementById('lifeNum'), lifeUnit = document.getElementById('lifeUnit'), lifeValue = document.getElementById('lifeValue');
+let minutes = 1, shown = 1, dragging = false, pulse = 0, dialMinute = 1, cycle = 0;
+function setMinutes(v) {
+  const next = Math.max(0, Math.min(240, Math.round(v)));
+  if (next !== minutes) { pulse = 1; lifeValue.classList.remove('bump'); void lifeValue.offsetWidth; lifeValue.classList.add('bump'); }
+  minutes = next;
+  drawDisplay(minutes);
+  lifeNum.textContent = String(minutes).padStart(2, '0'); lifeUnit.textContent = minutes === 1 ? 'day' : 'days';
+  canvas.setAttribute('aria-valuenow', minutes);
+  canvas.setAttribute('aria-valuetext', `${minutes} real minutes, ${minutes} game hours, ${minutes} days of lifespan forfeited`);
+  dialMinute = minutes % 60 || (minutes > 0 ? 60 : 0);
+  cycle = Math.floor(Math.max(0, minutes - 1) / 60) * 60;
+  requestDraw();
+}
+
+// ---------- per-frame drawing ----------
+const t0 = performance.now();
+let introDone = reduceMotion;
+function draw(now) {
+  const t = (now - t0) / 1000;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bgLayer, 0, 0);
+  const intro = introDone ? 1 : Math.min(1, t / 1.6), ease = 1 - Math.pow(1 - intro, 3);
+  if (intro >= 1) introDone = true;
+  ctx.translate(cx * PR, cy * PR);
+  ctx.rotate(0.35 * (1 - ease)); const sc = 0.9 + 0.1 * ease; ctx.scale(sc, sc);
+  const D = dialLayer.width; ctx.drawImage(dialLayer, -D / 2, -D / 2);
+  ctx.scale(K, K);
+
+  const frac = shown <= 0.0005 ? 0 : shown - Math.floor((shown - 1e-4) / 60) * 60;
+  const ang = frac * 6 * DEG;
+
+  // progress arc (glowing)
+  if (ang > 0.002) {
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, 2.12, -Math.PI / 2, -Math.PI / 2 + ang);
+    ctx.shadowColor = 'rgba(255,40,20,.9)'; ctx.shadowBlur = (.28 + pulse * .2) * K;
+    ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = .084; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,190,160,.75)'; ctx.lineWidth = .026; ctx.stroke();
+    ctx.restore();
+  }
+
+  // minute ticks
+  for (let i = 1; i <= 60; i++) {
+    const major = i % 5 === 0, a = i * 6 * DEG, r = major ? 3.24 : 3.27, on = i <= dialMinute;
+    const w = major ? .072 : .03, h = major ? .29 : .15;
+    ctx.save(); ctx.rotate(a); ctx.translate(0, -r);
+    if (on) { ctx.shadowColor = 'rgba(255,40,20,.95)'; ctx.shadowBlur = .2 * K; ctx.fillStyle = '#ff4a36'; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,200,170,.7)'; ctx.fillRect(-w / 6, -h / 2 + .01, w / 3, h - .02); }
+    else {
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(-w / 2 + .012, -h / 2 + .02, w, h);
+      ctx.fillStyle = major ? '#f6cd7e' : '#c09a5e'; ctx.fillRect(-w / 2, -h / 2, w, h);
+      if (major) { ctx.fillStyle = 'rgba(255,244,210,.55)'; ctx.fillRect(-w / 2, -h / 2, w / 2.5, h); }
+    }
+    ctx.restore();
+  }
+
+  // numerals
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 5; i <= 60; i += 5) {
+    const a = i * 6 * DEG, s = String(i + cycle);
+    ctx.save(); ctx.translate(Math.sin(a) * 3.67, -Math.cos(a) * 3.67 + .005); ctx.scale(1 / K, 1 / K);
+    ctx.font = `700 ${((s.length > 2 ? .27 : .31) * K).toFixed(2)}px Cinzel, Georgia, serif`;
+    ctx.fillStyle = i <= dialMinute ? '#fff0c4' : '#ecc985';
+    ctx.shadowColor = i <= dialMinute ? 'rgba(255,170,80,.7)' : 'rgba(0,0,0,.85)'; ctx.shadowBlur = .06 * K; ctx.shadowOffsetY = i <= dialMinute ? 0 : .015 * K;
+    ctx.fillText(s, 0, 0); ctx.restore();
+  }
+
+  // center display
+  ctx.drawImage(dc, -1.93, -1.93, 3.86, 3.86);
+
+  // orbiting petal pointer
+  ctx.save(); ctx.rotate(ang);
+  ctx.beginPath(); ctx.moveTo(0, -2.27); ctx.bezierCurveTo(-0.2, -2.39, -0.3, -2.63, 0, -2.98); ctx.bezierCurveTo(0.3, -2.63, 0.2, -2.39, 0, -2.27); ctx.closePath();
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = .12 * K; ctx.shadowOffsetX = .04 * K; ctx.shadowOffsetY = .07 * K;
+  ctx.fillStyle = linear(ctx, -.26, 0, .26, 0, [[0, '#6b4718'], [.3, '#f6dc9c'], [.48, '#fff3d0'], [.55, '#c99a55'], [.8, '#9a6d33'], [1, '#4a2f12']]); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = 'rgba(255,232,180,.55)'; ctx.lineWidth = .014; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -2.42); ctx.quadraticCurveTo(-0.028, -2.66, 0, -2.92); ctx.quadraticCurveTo(0.028, -2.66, 0, -2.42); ctx.closePath();
+  ctx.fillStyle = '#b8894e'; ctx.fill(); ctx.strokeStyle = 'rgba(60,35,10,.6)'; ctx.lineWidth = .006; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -2.14); ctx.lineTo(0, -2.29); ctx.strokeStyle = '#c9995a'; ctx.lineWidth = .024; ctx.stroke();
+  ctx.save(); ctx.shadowColor = 'rgba(255,30,40,.7)'; ctx.shadowBlur = .12 * K;
+  circle(ctx, 0, -2.42, .062); ctx.fillStyle = radial(ctx, -.022, -2.442, 0, .075, [[0, '#ffb3b5'], [.25, '#e0172a'], [.7, '#9a0816'], [1, '#3a0006']]); ctx.fill(); ctx.restore();
+  if (shown > 0.01) {
+    const br = .06 * (1 + pulse * .6);
+    ctx.shadowColor = 'rgba(255,40,20,1)'; ctx.shadowBlur = (.22 + pulse * .2) * K;
+    circle(ctx, 0, -2.12, br); ctx.fillStyle = radial(ctx, -.015, -2.135, 0, br, [[0, '#ffd2c0'], [.4, '#ff5a40'], [1, '#d01a10']]); ctx.fill();
+  }
+  ctx.restore();
+}
+
+let raf = 0;
+function requestDraw() { if (!raf && bgLayer) raf = requestAnimationFrame(frame); }
+function frame(now) {
+  raf = 0;
+  shown += (minutes - shown) * 0.16; if (Math.abs(minutes - shown) < 0.002) shown = minutes;
+  pulse *= 0.86; if (pulse < 0.01) pulse = 0;
+  draw(now);
+  if (shown !== minutes || pulse > 0 || !introDone) requestDraw();
+}
+
+// ---------- layout ----------
+function layout() {
+  W = window.innerWidth; H = window.innerHeight; PR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * PR); canvas.height = Math.round(H * PR);
+  const r = stage.getBoundingClientRect();
+  const s = Math.max(140, Math.min(r.width, r.height));
+  cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+  S = s / 9.7; K = S * PR;
+  buildBg(); buildDial();
+  if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  frame(performance.now());
+}
+new ResizeObserver(layout).observe(stage); window.addEventListener('resize', layout);
+
+// ---------- input ----------
+function probe(e) {
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left - cx) / S, y = (e.clientY - r.top - cy) / S;
+  let deg = Math.atan2(x, -y) / DEG; if (deg < 0) deg += 360;
+  return { deg, r: Math.hypot(x, y) };
+}
+let lastDeg = 0, acc = 0, startMin = 1;
+canvas.addEventListener('pointerdown', e => {
+  const p = probe(e); if (p.r > 4.9) return;
+  dragging = true; lastDeg = p.deg; acc = 0; startMin = minutes;
+  canvas.setPointerCapture(e.pointerId); canvas.classList.add('grabbing'); canvas.focus({ preventScroll: true });
+});
+canvas.addEventListener('pointermove', e => {
+  const p = probe(e);
+  canvas.classList.toggle('can-grab', p.r <= 4.9);
+  if (!dragging) return;
+  let dlt = p.deg - lastDeg; if (dlt > 180) dlt -= 360; if (dlt < -180) dlt += 360;
+  lastDeg = p.deg; acc += dlt;
+  const before = minutes; setMinutes(startMin + Math.round(acc / 6));
+  if (minutes !== before && navigator.vibrate) navigator.vibrate(4);
+});
+const end = () => { dragging = false; canvas.classList.remove('grabbing'); };
+canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+canvas.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'ArrowUp') { e.preventDefault(); setMinutes(minutes + 1); }
+  if (k === 'ArrowLeft' || k === 'ArrowDown') { e.preventDefault(); setMinutes(minutes - 1); }
+  if (k === 'PageUp') { e.preventDefault(); setMinutes(minutes + 10); }
+  if (k === 'PageDown') { e.preventDefault(); setMinutes(minutes - 10); }
+  if (k === 'Home') { e.preventDefault(); setMinutes(0); }
+  if (k === 'End') { e.preventDefault(); setMinutes(240); }
+});
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => setMinutes(minutes + Number(b.dataset.add))));
+document.getElementById('resetTime').addEventListener('click', () => setMinutes(1));
+
+drawDisplay(1); layout(); setMinutes(1);
+if (document.fonts) Promise.all([document.fonts.load('600 40px Cinzel'), document.fonts.load('500 40px Cinzel')]).then(() => { drawDisplay(minutes); requestDraw(); });
+})();
+</script>
+</body>
+</html>
