@@ -7,6 +7,7 @@ import { Characters, DirectorNotes, Episodes, Mood } from "@/components/ichha/Ac
 import { Hero } from "@/components/ichha/Hero";
 import { IntroCurtain } from "@/components/ichha/IntroCurtain";
 import { defaultImages } from "@/components/ichha/assets";
+import { createDefaultSiteData } from "@/content/ichha";
 import { EditableText } from "@/components/ichha/Editable";
 
 function ImageUrlProbe() {
@@ -42,6 +43,27 @@ function MultilineTextProbe() {
 function AdminUnlockProbe() {
   const { registerBrandClick } = useAdmin();
   return <h1 onClick={registerBrandClick}>ADMIN UNLOCK</h1>;
+}
+
+function DirectorContactsProbe() {
+  const { data, firebaseStatus } = useAdmin();
+  return (
+    <>
+      <output data-testid="director-contacts">
+        {JSON.stringify(data.directorNotes.contacts.slice(3).map(({ value }) => value))}
+      </output>
+      <output data-testid="director-contacts-status">{firebaseStatus}</output>
+    </>
+  );
+}
+
+function DirectAdminUnlockProbe() {
+  const { unlockAdmin } = useAdmin();
+  return (
+    <button type="button" onClick={() => unlockAdmin("1234")}>
+      Unlock contact edit test
+    </button>
+  );
 }
 
 describe("Admin mode flow", () => {
@@ -95,6 +117,95 @@ describe("Admin mode flow", () => {
     expect(screen.getByText("NO GOING BACK.")).toBeInTheDocument();
     expect(screen.getByText("You have already entered the game.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "ENTER THE GAME ↗" })).toBeInTheDocument();
+  });
+
+  it("links director contact details to their corresponding apps and copies them", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <AdminProvider>
+        <DirectorNotes />
+      </AdminProvider>,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Open Mobile: 9542969806" }),
+    ).toHaveAttribute("href", "tel:9542969806");
+    expect(
+      screen.getByRole("link", { name: "Open Instagram: @nul_set" }),
+    ).toHaveAttribute("href", "https://www.instagram.com/nul_set/");
+    expect(
+      screen.getByRole("link", { name: "Open Email: nulset.7@gmail.com" }),
+    ).toHaveAttribute("href", "mailto:nulset.7@gmail.com");
+    expect(
+      screen.queryByRole("button", { name: "Copy SWA ID" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy Script Reference Number" }),
+    ).not.toBeInTheDocument();
+    const identityDetails = screen.getByTestId("identity-details");
+    expect(identityDetails).toContainElement(
+      screen.getByRole("heading", { level: 3, name: "SWA ID" }),
+    );
+    expect(identityDetails).toContainElement(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Script Reference Number",
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy Mobile" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("9542969806"));
+    expect(screen.getByRole("status")).toHaveTextContent("Mobile copied.");
+  });
+
+  it("allows admins to add an editable contact detail", async () => {
+    vi.spyOn(firebase, "isFirebaseConfigured").mockReturnValue(false);
+    render(
+      <AdminProvider>
+        <DirectAdminUnlockProbe />
+        <DirectorNotes />
+      </AdminProvider>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Add contact detail" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Unlock contact edit test" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add contact detail" }));
+
+    expect(await screen.findByTitle("Edit New detail")).toBeInTheDocument();
+    expect(screen.getByTitle("Edit New detail label")).toBeInTheDocument();
+  });
+
+  it("fills the provided IDs when saved contact values are blank", async () => {
+    const savedData = createDefaultSiteData(defaultImages);
+    savedData.directorNotes.contacts[3]!.value = "";
+    savedData.directorNotes.contacts[4]!.value = "";
+    vi.spyOn(firebase, "isFirebaseConfigured").mockReturnValue(true);
+    vi.spyOn(firebase, "loadOrSeedFirebaseContent").mockResolvedValue({
+      status: "loaded",
+      data: savedData,
+      docId: "site_data",
+    });
+
+    render(
+      <AdminProvider>
+        <DirectorContactsProbe />
+      </AdminProvider>,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("director-contacts-status")).toHaveTextContent(
+        "loaded",
+      ),
+    );
+    expect(screen.getByTestId("director-contacts")).toHaveTextContent(
+      '["72411","115039453795"]',
+    );
   });
 
   it.each([

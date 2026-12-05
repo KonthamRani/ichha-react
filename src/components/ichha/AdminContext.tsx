@@ -246,6 +246,13 @@ function normalizeLegacySectionNames(data: IchhaSiteData): IchhaSiteData {
     },
     directorNotes: {
       ...data.directorNotes,
+      contacts: data.directorNotes.contacts.map((contact) =>
+        contact.type === "swa-id" && !contact.value
+          ? { ...contact, value: "72411" }
+          : contact.type === "script-reference" && !contact.value
+            ? { ...contact, value: "115039453795" }
+            : contact,
+      ),
       eyebrow:
         data.directorNotes.eyebrow === "06 / From the director" ||
         data.directorNotes.eyebrow === "07 / My Ichha"

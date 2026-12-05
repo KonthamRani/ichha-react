@@ -1,4 +1,13 @@
 import { useState } from "react";
+import {
+  Check,
+  Copy,
+  FileText,
+  Instagram,
+  Mail,
+  Phone,
+  Plus,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAdmin } from "./AdminContext";
 import { defaultImages } from "./assets";
@@ -932,8 +941,24 @@ function Reserved({
 }
 
 export function DirectorNotes() {
-  const { data } = useAdmin();
+  const { data, isAdmin, applyFieldUpdate } = useAdmin();
   const d = data.directorNotes;
+  const [copyFeedback, setCopyFeedback] = useState<{
+    index: number;
+    message: string;
+  } | null>(null);
+  const swaContactIndex = d.contacts.findIndex(
+    (contact) => contact.type === "swa-id",
+  );
+  const swaContact = d.contacts[swaContactIndex] ?? null;
+  const scriptContactIndex = d.contacts.findIndex(
+    (contact) => contact.type === "script-reference",
+  );
+  const scriptContact = d.contacts[scriptContactIndex] ?? null;
+  const identificationDetails = [
+    { contact: swaContact, index: swaContactIndex },
+    { contact: scriptContact, index: scriptContactIndex },
+  ];
   const portraitUrl = data.images.directorPortrait;
   const portraitSlides = data.images.galleries["images.directorPortrait"] ?? [];
 
@@ -954,47 +979,228 @@ export function DirectorNotes() {
           introPath="directorNotes.intro"
         />
         <div className="mt-10 grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-14">
-          <Reveal
-            mode="light"
-            className="frame-carved relative mx-auto flex aspect-[4/5] w-full max-w-[16rem] items-center justify-center overflow-hidden border border-brass/40 p-3 sm:max-w-xs md:mx-0"
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-[7px] z-30 border border-brass/55"
-            />
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-[11px] z-30 border border-brass/20"
-            />
-            <ImageEditButton
-              label="Director Portrait Image"
-              urlPath="images.directorPortrait"
-              currentUrl={portraitUrl}
-              defaultUrl=""
-              className="absolute top-3 right-3"
-            />
-            {portraitUrl || portraitSlides.length > 0 ? (
-              <ImageCarousel
-                label="Director portrait"
-                currentUrl={portraitUrl}
-                currentAlt="Director portrait"
-                gallerySlides={portraitSlides}
-                intervalSeconds={data.images.slideIntervalSeconds}
-                className="size-full"
-                imageClassName="size-full object-cover"
+          <div className="mx-auto w-full max-w-[16rem] space-y-4 sm:max-w-xs md:mx-0">
+            <Reveal
+              mode="light"
+              className="frame-carved relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden border border-brass/40 p-3"
+            >
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-[7px] z-30 border border-brass/55"
               />
-            ) : (
-              <>
-                <Corners />
-                <div className="text-center">
-                  <Emblem className="mx-auto size-14 opacity-60 sm:size-16" />
-                  <p className="mt-4 engraved text-[0.62rem] tracking-[0.34em] text-brass/80">
-                    Portrait reserved
-                  </p>
-                </div>
-              </>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-[11px] z-30 border border-brass/20"
+              />
+              <ImageEditButton
+                label="Director Portrait Image"
+                urlPath="images.directorPortrait"
+                currentUrl={portraitUrl}
+                defaultUrl=""
+                className="absolute top-3 right-3"
+              />
+              {portraitUrl || portraitSlides.length > 0 ? (
+                <ImageCarousel
+                  label="Director portrait"
+                  currentUrl={portraitUrl}
+                  currentAlt="Director portrait"
+                  gallerySlides={portraitSlides}
+                  intervalSeconds={data.images.slideIntervalSeconds}
+                  className="size-full"
+                  imageClassName="size-full object-cover"
+                />
+              ) : (
+                <>
+                  <Corners />
+                  <div className="text-center">
+                    <Emblem className="mx-auto size-14 opacity-60 sm:size-16" />
+                    <p className="mt-4 engraved text-[0.62rem] tracking-[0.34em] text-brass/80">
+                      Portrait reserved
+                    </p>
+                  </div>
+                </>
+              )}
+            </Reveal>
+            <div className="border border-brass/30 bg-wood-deep/70 px-2 shadow-[inset_0_0_0_1px_oklch(0.73_0.11_78/.08)]">
+              {d.contacts.map((contact, index) => {
+                if (
+                  contact.type === "script-reference" ||
+                  contact.type === "swa-id" ||
+                  (!isAdmin && !contact.value.trim())
+                ) {
+                  return null;
+                }
+
+                const href =
+                  contact.type === "phone"
+                    ? `tel:${contact.value.replace(/[^\d+]/g, "")}`
+                    : contact.type === "instagram"
+                      ? `https://www.instagram.com/${encodeURIComponent(contact.value.trim().replace(/^@/, ""))}/`
+                      : contact.type === "email"
+                        ? `mailto:${contact.value}`
+                        : null;
+                const Icon =
+                  contact.type === "phone"
+                    ? Phone
+                    : contact.type === "instagram"
+                      ? Instagram
+                      : contact.type === "email"
+                        ? Mail
+                        : FileText;
+                const icon = (
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full border border-brass/45 bg-night/55 text-brass-light">
+                    <Icon aria-hidden size={17} />
+                  </span>
+                );
+                const copied = copyFeedback?.index === index;
+
+                return (
+                  <div
+                    key={`${contact.type}-${index}`}
+                    className="flex min-h-14 items-center gap-3 border-b border-brass/15 py-2 last:border-b-0"
+                  >
+                    {href && contact.value ? (
+                      <a
+                        href={href}
+                        aria-label={`Open ${contact.label}`}
+                        className="transition-colors hover:brightness-125"
+                      >
+                        {icon}
+                      </a>
+                    ) : (
+                      icon
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-display text-xs font-semibold tracking-[0.08em] text-brass-light sm:text-[0.82rem]">
+                          {contact.label}
+                        </p>
+                        <EditBadge
+                          path={`directorNotes.contacts.${index}.label`}
+                          value={contact.label}
+                          label={`${contact.label} label`}
+                          className="border-brass/35 px-1 py-0.5 text-[0.5rem]"
+                        />
+                      </div>
+                      {href && contact.value ? (
+                        <a
+                          href={href}
+                          aria-label={`Open ${contact.label}: ${contact.value}`}
+                          className="block break-all font-display text-[0.78rem] font-semibold tracking-[0.05em] text-ivory/90 transition-colors hover:text-brass-light sm:text-[0.86rem]"
+                        >
+                          {contact.value}
+                        </a>
+                      ) : (
+                        <p className="break-all font-display text-[0.78rem] font-semibold tracking-[0.05em] text-ivory/90 sm:text-[0.86rem]">
+                          {contact.value || (isAdmin ? "Not set" : "")}
+                        </p>
+                      )}
+                      <EditBadge
+                        path={`directorNotes.contacts.${index}.value`}
+                        value={contact.value}
+                        label={contact.label}
+                        className="mt-1 border-brass/35 px-1 py-0.5 text-[0.5rem]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={copied ? `${contact.label} copied` : `Copy ${contact.label}`}
+                      title={`Copy ${contact.label}`}
+                      disabled={!contact.value}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(contact.value);
+                          setCopyFeedback({
+                            index,
+                            message: `${contact.label} copied.`,
+                          });
+                        } catch {
+                          setCopyFeedback({
+                            index,
+                            message: `Could not copy ${contact.label}.`,
+                          });
+                        }
+                      }}
+                      className="grid size-9 shrink-0 place-items-center rounded-full border border-brass/35 text-brass-light transition-colors hover:border-brass hover:bg-brass/10 disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
+                    </button>
+                  </div>
+                );
+              })}
+              {copyFeedback &&
+                d.contacts[copyFeedback.index]?.type !== "script-reference" && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="pb-2 font-serif text-xs text-brass-light/80"
+                >
+                  {copyFeedback.message}
+                </p>
+                )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void applyFieldUpdate("directorNotes.contacts", [
+                      ...d.contacts,
+                      { type: "custom", label: "New detail", value: "" },
+                    ]);
+                  }}
+                  className="my-2 inline-flex min-h-9 items-center gap-2 rounded border border-brass/35 px-3 font-display text-[0.62rem] font-semibold tracking-[0.12em] text-brass-light transition-colors hover:border-brass hover:bg-brass/10"
+                >
+                  <Plus aria-hidden size={14} />
+                  Add contact detail
+                </button>
+              )}
+            </div>
+            {identificationDetails.some(
+              ({ contact }) => contact && (isAdmin || contact.value.trim()),
+            ) && (
+              <div
+                data-testid="identity-details"
+                className="space-y-4 border border-brass/35 bg-wood-deep/70 p-4 shadow-[inset_0_0_0_1px_oklch(0.73_0.11_78/.08)]"
+              >
+                {identificationDetails.map(({ contact, index }) => {
+                  if (!contact || (!isAdmin && !contact.value.trim())) return null;
+
+                  return (
+                    <div
+                      key={contact.type}
+                      className={cn(
+                        "flex flex-col items-center text-center",
+                        contact.type === "script-reference" &&
+                          "border-t border-brass/20 pt-4",
+                      )}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                          <h3 className="font-display text-xs font-semibold tracking-[0.08em] text-brass-light sm:text-[0.82rem]">
+                            {contact.label}
+                          </h3>
+                          <EditBadge
+                            path={`directorNotes.contacts.${index}.label`}
+                            value={contact.label}
+                            label={`${contact.label} label`}
+                            className="border-brass/35 px-1 py-0.5 text-[0.5rem]"
+                          />
+                        </div>
+                        <p className="break-all font-display text-[0.78rem] font-semibold tracking-[0.05em] text-ivory/90 sm:text-[0.86rem]">
+                          {contact.value || (isAdmin ? "Not set" : "")}
+                        </p>
+                        <EditBadge
+                          path={`directorNotes.contacts.${index}.value`}
+                          value={contact.value}
+                          label={contact.label}
+                          className="mt-1 border-brass/35 px-1 py-0.5 text-[0.5rem]"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
-          </Reveal>
+          </div>
           <div className="space-y-5 text-[1rem] leading-[1.78] text-ivory/80 sm:text-[1.05rem] sm:leading-[1.8]">
             {d.paragraphs.map((paragraph, index) => (
               <Reveal key={index} delay={index * 80}>

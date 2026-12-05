@@ -144,6 +144,11 @@ export interface IchhaContent {
     eyebrow: string;
     title: string[];
     intro: string;
+    contacts: {
+      type: "phone" | "instagram" | "email" | "swa-id" | "script-reference" | "custom";
+      label: string;
+      value: string;
+    }[];
     note: { title: string; text: string };
     paragraphs: string[];
   };
@@ -593,6 +598,17 @@ export const ichha: IchhaContent = {
     title: ["ABOUT ME", "AND MY ICHHĀ"],
     intro:
       "My journey as a writer and filmmaker, and the creative world behind ICHHA.",
+    contacts: [
+      { type: "phone", label: "Mobile", value: "9542969806" },
+      { type: "instagram", label: "Instagram", value: "@nul_set" },
+      { type: "email", label: "Email", value: "nulset.7@gmail.com" },
+      { type: "swa-id", label: "SWA ID", value: "72411" },
+      {
+        type: "script-reference",
+        label: "Script Reference Number",
+        value: "115039453795",
+      },
+    ],
     note: {
       title: "WHY ICHHA MATTERS",
       text: "This space is reserved for your personal connection to ICHHA and what you hope the audience takes from it.",
