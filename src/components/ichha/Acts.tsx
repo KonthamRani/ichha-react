@@ -814,7 +814,7 @@ export function Technical() {
   return (
     <section
       id="technical"
-      data-section="THE GAME'S CURRENCY"
+      data-section="GAME's CURRENCY"
       className="velvet-ground relative px-4 py-16 sm:px-6 sm:py-24 md:py-32"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-16">
@@ -823,6 +823,7 @@ export function Technical() {
             eyebrow={t.eyebrow}
             title={t.title}
             intro={t.intro}
+            titleClassName="text-[clamp(1.75rem,6.4vw,5.6rem)] tracking-[0.02em] md:text-[clamp(1.75rem,7.2vw,5.6rem)]"
             eyebrowPath="technical.eyebrow"
             titlePath="technical.title"
             introPath="technical.intro"

@@ -559,7 +559,7 @@ export const ichha: IchhaContent = {
   },
   technical: {
     eyebrow: "",
-    title: ["THE GAME'S", "CURRENCY"],
+    title: ["GAME's", "CURRENCY"],
     intro:
       "The game premise, series structure and intended screen experience—explained as one continuous system.",
     paragraphs: [
@@ -694,7 +694,7 @@ export const ichha: IchhaContent = {
     },
     {
       id: "technical",
-      label: "THE GAME'S CURRENCY",
+      label: "GAME's CURRENCY",
       no: "05",
     },
     {
