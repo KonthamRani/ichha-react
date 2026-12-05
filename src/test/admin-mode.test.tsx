@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as firebase from "@/lib/firebase";
 import { AdminProvider, useAdmin } from "@/components/ichha/AdminContext";
 import { AdminUI } from "@/components/ichha/AdminUI";
-import { Characters, Director, Episodes, Mood } from "@/components/ichha/Acts";
+import { Characters, DirectorNotes, Episodes, Mood } from "@/components/ichha/Acts";
 import { Hero } from "@/components/ichha/Hero";
 import { IntroCurtain } from "@/components/ichha/IntroCurtain";
 import { defaultImages } from "@/components/ichha/assets";
@@ -206,7 +206,7 @@ describe("Admin mode flow", () => {
     render(
       <AdminProvider>
         <Hero entered={true} />
-        <Director />
+        <DirectorNotes />
         <AdminUI />
       </AdminProvider>,
     );

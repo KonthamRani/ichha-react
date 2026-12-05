@@ -405,6 +405,14 @@ export function ImageCarousel({
       }}
       onTouchEnd={handleTouchEnd}
     >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-10"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, transparent 48%, oklch(0 0 0 / 0.12) 72%, oklch(0 0 0 / 0.58) 100%)",
+        }}
+      />
       {maintainMaxSlideHeight ? (
         allowFullScreenView ? (
           <button
@@ -486,10 +494,10 @@ export function ImageCarousel({
                 aria-label={`Show image ${index + 1} of ${slideCount}`}
                 aria-current={index === currentIndex}
                 className={cn(
-                  "size-3 rounded-full border transition-colors",
+                  "h-[2px] w-5 border border-brass/40 transition-all sm:w-6",
                   index === currentIndex
-                    ? "border-velvet-light bg-velvet-light"
-                    : "border-ivory/70 bg-night/40 hover:bg-ivory/70",
+                    ? "border-brass-light bg-brass-light shadow-[0_0_8px_oklch(0.78_0.12_70/.65)]"
+                    : "bg-night/70 hover:border-brass-light/80 hover:bg-brass/40",
                 )}
               />
             ))}

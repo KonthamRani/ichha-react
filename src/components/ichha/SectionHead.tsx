@@ -8,6 +8,7 @@ type Props = {
   intro?: string;
   align?: "left" | "center" | "split";
   className?: string;
+  titleClassName?: string;
   eyebrowPath?: string;
   titlePath?: string;
   introPath?: string;
@@ -20,16 +21,25 @@ export function SectionHead({
   intro,
   align = "left",
   className,
+  titleClassName,
   eyebrowPath,
   titlePath,
   introPath,
 }: Props) {
-  const renderEyebrow = () =>
-    eyebrowPath ? (
-      <EditableText as="p" path={eyebrowPath} value={eyebrow} label="Section Eyebrow" className="eyebrow" />
+  const renderEyebrow = () => {
+    if (!eyebrow.trim()) return null;
+    return eyebrowPath ? (
+      <EditableText
+        as="p"
+        path={eyebrowPath}
+        value={eyebrow}
+        label="Section Eyebrow"
+        className="eyebrow"
+      />
     ) : (
       <p className="eyebrow">{eyebrow}</p>
     );
+  };
 
   const renderTitleLines = () =>
     title.map((t, idx) =>
@@ -54,7 +64,12 @@ export function SectionHead({
       <div className={cn("grid gap-6 md:grid-cols-12 md:items-end md:gap-8", className)}>
         <Reveal className="min-w-0 md:col-span-7">
           {renderEyebrow()}
-          <h2 className="mt-4 break-words font-display text-[clamp(1.75rem,7.2vw,5.6rem)] leading-[0.96] font-semibold tracking-[0.04em] brass-text sm:mt-5">
+          <h2
+            className={cn(
+              "mt-4 break-words font-display text-[clamp(1.75rem,7.2vw,5.6rem)] leading-[0.96] font-semibold tracking-[0.04em] brass-text sm:mt-5",
+              titleClassName,
+            )}
+          >
             {renderTitleLines()}
           </h2>
         </Reveal>
@@ -81,7 +96,12 @@ export function SectionHead({
   return (
     <Reveal className={cn(centered && "mx-auto text-center", "min-w-0 max-w-4xl", className)}>
       {renderEyebrow()}
-      <h2 className="mt-4 break-words font-display text-[clamp(1.75rem,7.2vw,5.6rem)] leading-[0.96] font-semibold tracking-[0.04em] brass-text sm:mt-5">
+      <h2
+        className={cn(
+          "mt-4 break-words font-display text-[clamp(1.75rem,7.2vw,5.6rem)] leading-[0.96] font-semibold tracking-[0.04em] brass-text sm:mt-5",
+          titleClassName,
+        )}
+      >
         {renderTitleLines()}
       </h2>
       {intro &&

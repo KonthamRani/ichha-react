@@ -46,7 +46,8 @@ export type ImageEditRequest = {
 
 export type EditorRequest = TextEditRequest | ImageEditRequest;
 
-export type FirebaseStatus = "idle" | "checking" | "unconfigured" | "loaded" | "seeded" | "error";
+export type FirebaseStatus =
+  "idle" | "checking" | "unconfigured" | "loaded" | "seeded" | "error";
 
 type AdminContextValue = {
   data: IchhaSiteData;
@@ -107,10 +108,203 @@ function setByPath<T>(obj: T, path: string, value: unknown): T {
   return clone as unknown as T;
 }
 
-function normalizeLegacyImageUrls(data: IchhaSiteData): IchhaSiteData {
-  const images = data.images;
+function normalizeLegacySectionNames(data: IchhaSiteData): IchhaSiteData {
+  const renameTitle = (
+    title: string[],
+    oldTitle: string[],
+    nextTitle: string[],
+  ) =>
+    title.length === oldTitle.length &&
+    title.every((line, index) => line === oldTitle[index])
+      ? nextTitle
+      : title;
+  const nav = data.nav.map((item) => {
+    if (item.id === "episodic" && item.label === "EPISODIC SYNOPSIS") {
+      return { ...item, label: "STORIES" };
+    }
+    if (item.id === "characters" && item.label === "CHARACTERS") {
+      return { ...item, label: "THE PEOPLE" };
+    }
+    if (item.id === "mood" && item.label === "MOOD BOARD") {
+      return { ...item, label: "THE WORLD" };
+    }
+    if (item.id === "director-notes") {
+      return {
+        ...item,
+        id: "my-ichha",
+        label:
+          item.label === "DIRECTOR NOTES"
+            ? "ABOUT ME AND MY ICHHĀ"
+            : item.label,
+        no: "07",
+      };
+    }
+    if (item.id === "director") {
+      return {
+        ...item,
+        id: "my-ichha",
+        label:
+          item.label === "DIRECTOR"
+            ? "ABOUT ME AND MY ICHHĀ"
+            : item.label,
+        no: "06",
+      };
+    }
+    return item;
+  });
+  let hasMyIchha = false;
+  for (let i = nav.length - 1; i >= 0; i--) {
+    if (nav[i]?.id === "my-ichha") {
+      if (hasMyIchha) nav.splice(i, 1);
+      else hasMyIchha = true;
+    }
+  }
+  const aboutMeIndex = nav.findIndex((item) => item.id === "about-me");
+  if (aboutMeIndex >= 0) nav.splice(aboutMeIndex, 1);
+  const theEndIndex = nav.findIndex((item) => item.id === "the-end");
+  if (theEndIndex >= 0) nav.splice(theEndIndex, 1);
+  nav.forEach((item, index) => {
+    nav[index] = { ...item, no: String(index).padStart(2, "0") };
+  });
+
   return {
     ...data,
+    ending: {
+      ...data.ending,
+      lead:
+        data.ending.lead ===
+        "A distinct ending page is part of the pitch. Its final message and treatment remain open until the ending is decided."
+          ? "A line from someone whose work has taught me more than I can put into words. Mr. Oda has been a teacher and a guide to me, and is perhaps the person I admire most. Though I've never met him, his work has influenced the way I look at stories, people and life itself."
+          : data.ending.lead,
+    },
+    series: {
+      ...data.series,
+      eyebrow:
+        data.series.eyebrow === "01 / The premise"
+          ? ""
+          : data.series.eyebrow,
+    },
+    episodic: {
+      ...data.episodic,
+      eyebrow:
+        data.episodic.eyebrow === "02 / Season one demo"
+          ? ""
+          : data.episodic.eyebrow,
+      title: renameTitle(
+        data.episodic.title,
+        ["EPISODIC", "SYNOPSIS"],
+        ["STORIES"],
+      ),
+    },
+    characters: {
+      ...data.characters,
+      eyebrow:
+        data.characters.eyebrow === "03 / The people"
+          ? ""
+          : data.characters.eyebrow,
+      title: renameTitle(
+        data.characters.title,
+        ["CHARACTERS"],
+        ["THE", "PEOPLE"],
+      ),
+    },
+    mood: {
+      ...data.mood,
+      eyebrow:
+        data.mood.eyebrow === "04 / Visual identity"
+          ? ""
+          : data.mood.eyebrow,
+      title: renameTitle(
+        renameTitle(
+          renameTitle(data.mood.title, ["MOOD", "BOARD"], ["THE", "FEEL"]),
+          ["THE", "FEEL"],
+          ["THE FEEL"],
+        ),
+        ["THE FEEL"],
+        ["THE", "WORLD"],
+      ),
+      worlds: data.mood.worlds
+        .slice(0, 3)
+        .map((world, index) =>
+          index === 2
+            ? {
+                ...world,
+                pill: "03 / Mini game",
+                title: ["MINI", "GAME INTERFACE"],
+                text:
+                  "Timers, prompts, levels and system elements. Functional and precise, with a distinct presence that belongs to the world of ICHHA rather than a generic app interface.",
+              }
+            : world,
+        ),
+    },
+    technical: {
+      ...data.technical,
+      eyebrow:
+        data.technical.eyebrow === "05 / How ICHHA works"
+          ? ""
+          : data.technical.eyebrow,
+    },
+    directorNotes: {
+      ...data.directorNotes,
+      eyebrow:
+        data.directorNotes.eyebrow === "06 / From the director" ||
+        data.directorNotes.eyebrow === "07 / My Ichha"
+          ? ""
+          : data.directorNotes.eyebrow,
+      title: renameTitle(
+        renameTitle(
+          data.directorNotes.title,
+          ["DIRECTOR", "NOTES"],
+          ["MY", "ICHHA"],
+        ),
+        ["MY", "ICHHA"],
+        ["ABOUT ME", "AND MY ICHHĀ"],
+      ),
+      intro:
+        data.directorNotes.intro ===
+        "A personal statement followed by the ideas, questions and creative decisions behind ICHHA."
+          ? "A personal note about the inspiration, ideas and creative choices behind ICHHA."
+          : data.directorNotes.intro,
+      note: {
+        ...data.directorNotes.note,
+        title:
+          data.directorNotes.note.title === "A NOTE FROM THE DIRECTOR"
+            ? "WHY ICHHA MATTERS"
+            : data.directorNotes.note.title,
+        text:
+          data.directorNotes.note.text ===
+          "This opening statement will be written in your own voice. The space is reserved for your reason for creating ICHHA and what you want the audience to take from it."
+            ? "This space is reserved for your personal connection to ICHHA and what you hope the audience takes from it."
+            : data.directorNotes.note.text,
+      },
+    },
+    director: {
+      ...data.director,
+      eyebrow:
+        data.director.eyebrow === "07 / The person behind ICHHA" ||
+        data.director.eyebrow === "06 / About me"
+          ? ""
+          : data.director.eyebrow,
+      title: renameTitle(
+        data.director.title,
+        ["THE", "DIRECTOR"],
+        ["ABOUT", "ME"],
+      ),
+      blocks: data.director.blocks.map((block) =>
+        block.title === "ABOUT THE DIRECTOR"
+          ? { ...block, title: "ABOUT ME" }
+          : block,
+      ),
+    },
+    nav,
+  };
+}
+
+function normalizeSiteData(data: IchhaSiteData): IchhaSiteData {
+  const normalizedNames = normalizeLegacySectionNames(data);
+  const images = normalizedNames.images;
+  return {
+    ...normalizedNames,
     images: {
       ...images,
       stageWide: normalizeBundledImageUrl(images.stageWide),
@@ -132,12 +326,16 @@ function normalizeLegacyImageUrls(data: IchhaSiteData): IchhaSiteData {
 }
 
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const [defaults] = useState<IchhaSiteData>(() => createDefaultSiteData(defaultImages));
+  const [defaults] = useState<IchhaSiteData>(() =>
+    createDefaultSiteData(defaultImages),
+  );
   const [data, setData] = useState<IchhaSiteData>(defaults);
   const [isAdmin, setIsAdmin] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
-  const [editorRequest, setEditorRequest] = useState<EditorRequest | null>(null);
+  const [editorRequest, setEditorRequest] = useState<EditorRequest | null>(
+    null,
+  );
   const [firebaseStatus, setFirebaseStatus] = useState<FirebaseStatus>("idle");
   const [firebaseMessage, setFirebaseMessage] = useState<string | null>(null);
   const [activeDocId, setActiveDocId] = useState<string>(FIREBASE_DOC_ID);
@@ -155,7 +353,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const cached = localStorage.getItem(LOCAL_CACHE_KEY);
       if (cached) {
         const parsed = JSON.parse(cached) as unknown;
-        setData(normalizeLegacyImageUrls(mergeWithDefaults(defaults, parsed)));
+        setData(normalizeSiteData(mergeWithDefaults(defaults, parsed)));
       }
     } catch {
       // Ignore storage errors
@@ -177,7 +375,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
       setActiveDocId(res.docId);
       if (res.status === "loaded" && res.data) {
-        const normalizedData = normalizeLegacyImageUrls(res.data);
+        const normalizedData = normalizeSiteData(res.data);
         setData(normalizedData);
         setFirebaseStatus("loaded");
         setFirebaseMessage(`Connected (${FIREBASE_COLLECTION}/${res.docId})`);
@@ -188,7 +386,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         }
       } else if (res.status === "seeded") {
         setFirebaseStatus("seeded");
-        setFirebaseMessage(`Empty collection seeded (${FIREBASE_COLLECTION}/${res.docId})`);
+        setFirebaseMessage(
+          `Empty collection seeded (${FIREBASE_COLLECTION}/${res.docId})`,
+        );
       } else if (res.status === "unconfigured") {
         setFirebaseStatus("unconfigured");
       } else {
@@ -237,7 +437,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
         // If Firebase is configured and wasn't seeded yet (e.g., anonymous writes blocked),
         // seed now that admin has unlocked edit mode.
-        if (isFirebaseConfigured() && (firebaseStatus === "error" || firebaseStatus === "idle")) {
+        if (
+          isFirebaseConfigured() &&
+          (firebaseStatus === "error" || firebaseStatus === "idle")
+        ) {
           void loadOrSeedFirebaseContent(data).then((res) => {
             setActiveDocId(res.docId);
             if (res.status === "seeded") {
@@ -247,7 +450,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
                 text: `Seeded Firebase (${FIREBASE_COLLECTION}/${res.docId}).`,
               });
             } else if (res.status === "loaded" && res.data) {
-              setData(normalizeLegacyImageUrls(res.data));
+              setData(normalizeSiteData(res.data));
               setFirebaseStatus("loaded");
             }
           });
@@ -288,39 +491,58 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const saveDataToFirebase = useCallback(async (nextData: IchhaSiteData): Promise<boolean> => {
-    setIsSaving(true);
-    setSaveFeedback(null);
-    persistLocalDraft(nextData);
+  const saveDataToFirebase = useCallback(
+    async (nextData: IchhaSiteData): Promise<boolean> => {
+      setIsSaving(true);
+      setSaveFeedback(null);
+      persistLocalDraft(nextData);
 
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    try {
-      if (!isFirebaseConfigured()) {
-        setFirebaseStatus("unconfigured");
-        setSaveFeedback({
-          type: "error",
-          text: "Firebase is not configured. This change is saved only in this browser.",
-        });
-        return false;
-      }
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      try {
+        if (!isFirebaseConfigured()) {
+          setFirebaseStatus("unconfigured");
+          setSaveFeedback({
+            type: "error",
+            text: "Firebase is not configured. This change is saved only in this browser.",
+          });
+          return false;
+        }
 
-      const res = await Promise.race([
-        saveFirebaseContent(nextData, activeDocId),
-        new Promise<never>((_, reject) => {
-          timeoutId = setTimeout(
-            () =>
-              reject(
-                new Error(
-                  "Timed out after 20 seconds. The draft remains saved in this browser; check your connection and retry.",
+        const res = await Promise.race([
+          saveFirebaseContent(nextData, activeDocId),
+          new Promise<never>((_, reject) => {
+            timeoutId = setTimeout(
+              () =>
+                reject(
+                  new Error(
+                    "Timed out after 20 seconds. The draft remains saved in this browser; check your connection and retry.",
+                  ),
                 ),
-              ),
-            FIREBASE_SAVE_TIMEOUT_MS,
-          );
-        }),
-      ]);
+              FIREBASE_SAVE_TIMEOUT_MS,
+            );
+          }),
+        ]);
 
-      if (!res.ok) {
-        const message = res.error ?? "Unable to save to Firestore.";
+        if (!res.ok) {
+          const message = res.error ?? "Unable to save to Firestore.";
+          setFirebaseStatus("error");
+          setFirebaseMessage(message);
+          setSaveFeedback({
+            type: "error",
+            text: `Firebase save failed: ${message}`,
+          });
+          return false;
+        }
+
+        setFirebaseStatus("loaded");
+        setFirebaseMessage(`Connected (${FIREBASE_COLLECTION}/${activeDocId})`);
+        setSaveFeedback({
+          type: "success",
+          text: `Change saved to Firebase (${FIREBASE_COLLECTION}/${activeDocId}).`,
+        });
+        return true;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
         setFirebaseStatus("error");
         setFirebaseMessage(message);
         setSaveFeedback({
@@ -328,29 +550,13 @@ export function AdminProvider({ children }: { children: ReactNode }) {
           text: `Firebase save failed: ${message}`,
         });
         return false;
+      } finally {
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
+        setIsSaving(false);
       }
-
-      setFirebaseStatus("loaded");
-      setFirebaseMessage(`Connected (${FIREBASE_COLLECTION}/${activeDocId})`);
-      setSaveFeedback({
-        type: "success",
-        text: `Change saved to Firebase (${FIREBASE_COLLECTION}/${activeDocId}).`,
-      });
-      return true;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      setFirebaseStatus("error");
-      setFirebaseMessage(message);
-      setSaveFeedback({
-        type: "error",
-        text: `Firebase save failed: ${message}`,
-      });
-      return false;
-    } finally {
-      if (timeoutId !== undefined) clearTimeout(timeoutId);
-      setIsSaving(false);
-    }
-  }, [activeDocId, persistLocalDraft]);
+    },
+    [activeDocId, persistLocalDraft],
+  );
 
   const applyFieldUpdate = useCallback(
     async (path: string, value: unknown) => {

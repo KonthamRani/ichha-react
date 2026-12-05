@@ -94,7 +94,12 @@ function Gate({
   basePath,
   onEnter,
 }: {
-  g: { kicker: string; title: readonly string[]; note: string | null; button: string };
+  g: {
+    kicker: string;
+    title: readonly string[];
+    note: string | null;
+    button: string;
+  };
   basePath: string;
   onEnter: () => void;
 }) {
@@ -139,7 +144,11 @@ function Gate({
           <button type="button" onClick={onEnter} className="brass-button">
             {g.button}
           </button>
-          <EditBadge path={`${basePath}.button`} value={g.button} label="Gate Button" />
+          <EditBadge
+            path={`${basePath}.button`}
+            value={g.button}
+            label="Gate Button"
+          />
         </div>
       </div>
     </Reveal>
@@ -240,7 +249,9 @@ function PartReveal({
                 type="button"
                 aria-label="Previous Part 2 page"
                 disabled={pageIndex === 0}
-                onClick={() => setPageIndex((current) => Math.max(0, current - 1))}
+                onClick={() =>
+                  setPageIndex((current) => Math.max(0, current - 1))
+                }
                 className="min-h-11 min-w-28 border border-ink/25 bg-ink/5 px-3 py-2 font-display text-[0.7rem] font-semibold tracking-[0.16em] text-ink transition-colors hover:border-ink/50 hover:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-55 sm:text-[0.72rem] sm:tracking-[0.2em]"
               >
                 ← PREVIOUS
@@ -251,7 +262,9 @@ function PartReveal({
                 aria-label="Next Part 2 page"
                 disabled={pageIndex === pageCount - 1}
                 onClick={() =>
-                  setPageIndex((current) => Math.min(pageCount - 1, current + 1))
+                  setPageIndex((current) =>
+                    Math.min(pageCount - 1, current + 1),
+                  )
                 }
                 className="min-h-11 min-w-28 border border-ink/25 bg-ink/5 px-3 py-2 font-display text-[0.7rem] font-semibold tracking-[0.16em] text-ink transition-colors hover:border-ink/50 hover:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-55 sm:text-[0.72rem] sm:tracking-[0.2em]"
               >
@@ -278,13 +291,15 @@ export function Episodes() {
   const ep = eps[i]!;
   const go = (n: number) => {
     setI(n);
-    document.getElementById("folio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document
+      .getElementById("folio")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
     <section
       id="episodic"
-      data-section="EPISODIC SYNOPSIS"
+      data-section="STORIES"
       className="relative bg-night px-4 py-16 sm:px-6 sm:py-24 md:py-32"
     >
       <div className="mx-auto max-w-6xl">
@@ -322,7 +337,10 @@ export function Episodes() {
           />
         </Reveal>
 
-        <div id="folio" className="mt-10 grid scroll-mt-20 gap-5 sm:mt-12 sm:gap-6 md:grid-cols-[15rem_1fr]">
+        <div
+          id="folio"
+          className="mt-10 grid scroll-mt-20 gap-5 sm:mt-12 sm:gap-6 md:grid-cols-[15rem_1fr]"
+        >
           <div className="min-w-0">
             {/* index of the archive */}
             <p
@@ -343,7 +361,10 @@ export function Episodes() {
               className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 md:flex-col md:overflow-visible md:pb-0"
             >
               {eps.map((x, n) => (
-                <div key={x.id} className="flex shrink-0 items-center gap-1 snap-start md:w-full">
+                <div
+                  key={x.id}
+                  className="flex shrink-0 items-center gap-1 snap-start md:w-full"
+                >
                   <button
                     type="button"
                     onClick={() => go(n)}
@@ -434,7 +455,13 @@ export function Episodes() {
           </article>
         </div>
 
-        {part === 1 && <Gate g={e.gate1} basePath="episodic.gate1" onEnter={() => setPart(2)} />}
+        {part === 1 && (
+          <Gate
+            g={e.gate1}
+            basePath="episodic.gate1"
+            onEnter={() => setPart(2)}
+          />
+        )}
         {part >= 2 && (
           <PartReveal
             p={e.part2}
@@ -442,7 +469,13 @@ export function Episodes() {
             pageTitleIndices={[0, 2]}
           />
         )}
-        {part === 2 && <Gate g={e.gate2} basePath="episodic.gate2" onEnter={() => setPart(3)} />}
+        {part === 2 && (
+          <Gate
+            g={e.gate2}
+            basePath="episodic.gate2"
+            onEnter={() => setPart(3)}
+          />
+        )}
         {part >= 3 && <PartReveal p={e.part3} basePath="episodic.part3" />}
       </div>
     </section>
@@ -450,7 +483,12 @@ export function Episodes() {
 }
 
 /* ---------------- 03 Characters ---------------- */
-const TREE_ORDER = ["PAPAIAH", "THRINADH & DHARANI", "KAMAL & JANU", "CHARITHA"];
+const TREE_ORDER = [
+  "PAPAIAH",
+  "THRINADH & DHARANI",
+  "KAMAL & JANU",
+  "CHARITHA",
+];
 
 export function Characters() {
   const { data } = useAdmin();
@@ -460,7 +498,9 @@ export function Characters() {
   const group = c.groups[g]!;
   const groupIdxByTree = (treeIdx: number) => {
     const defaultTitle = TREE_ORDER[treeIdx]!;
-    const match = c.groups.findIndex((x) => x.title.toUpperCase() === defaultTitle);
+    const match = c.groups.findIndex(
+      (x) => x.title.toUpperCase() === defaultTitle,
+    );
     return match >= 0 ? match : Math.min(treeIdx, c.groups.length - 1);
   };
 
@@ -482,12 +522,16 @@ export function Characters() {
             : "border-brass/30 text-brass-light/85 hover:border-brass",
         )}
       >
-        <span className="min-w-0 flex-1 text-center leading-tight">{label}</span>
+        <span className="min-w-0 flex-1 text-center leading-tight">
+          {label}
+        </span>
         <span
           aria-hidden="true"
           className={cn(
             "flex size-6 shrink-0 items-center justify-center rounded-full border text-sm leading-none",
-            active ? "border-brass bg-brass text-night" : "border-brass/35 text-brass-light",
+            active
+              ? "border-brass bg-brass text-night"
+              : "border-brass/35 text-brass-light",
           )}
         >
           {active ? "↓" : "›"}
@@ -500,7 +544,7 @@ export function Characters() {
   return (
     <section
       id="characters"
-      data-section="CHARACTERS"
+      data-section="THE PEOPLE"
       className="velvet-ground relative px-4 py-16 sm:px-6 sm:py-24 md:py-32"
     >
       <div className="mx-auto max-w-6xl">
@@ -679,19 +723,18 @@ export function Mood() {
   const { data } = useAdmin();
   const m = data.mood;
   const img = data.images;
-  const lastIdx = m.worlds.length - 1;
-  const last = m.worlds[lastIdx]!;
 
   return (
     <section
       id="mood"
-      data-section="MOOD BOARD"
+      data-section="THE WORLD"
       className="relative bg-night px-4 py-16 sm:px-6 sm:py-24 md:py-32"
     >
       <div className="mx-auto max-w-6xl">
         <SectionHead
           eyebrow={m.eyebrow}
           title={m.title}
+          titleClassName="whitespace-nowrap"
           intro={m.intro}
           align="split"
           eyebrowPath="mood.eyebrow"
@@ -699,7 +742,7 @@ export function Mood() {
           introPath="mood.intro"
         />
         <div className="mt-12 space-y-14 sm:mt-16 sm:space-y-20 md:space-y-28">
-          {m.worlds.slice(0, 4).map((w, n) => (
+          {m.worlds.slice(0, 3).map((w, n) => (
             <Reveal
               key={w.pill + n}
               mode="light"
@@ -708,7 +751,9 @@ export function Mood() {
                 n % 2 && "md:grid-cols-[1fr_1.4fr]",
               )}
             >
-              <figure className={cn("frame-carved relative", n % 2 && "md:order-2")}>
+              <figure
+                className={cn("frame-carved relative", n % 2 && "md:order-2")}
+              >
                 <ImageEditButton
                   label={`Mood World ${n + 1} Image`}
                   urlPath={`images.worlds.${n}`}
@@ -728,14 +773,7 @@ export function Mood() {
                 />
               </figure>
               <div className="min-w-0">
-                <EditableText
-                  as="p"
-                  path={`mood.worlds.${n}.pill`}
-                  value={w.pill}
-                  label={`World ${n + 1} Eyebrow`}
-                  className="eyebrow"
-                />
-                <h3 className="mt-2.5 font-display text-[clamp(1.55rem,4vw,2.8rem)] leading-[1.06] font-bold tracking-[0.06em] text-ivory sm:mt-3">
+                <h3 className="font-display text-[clamp(1.55rem,4vw,2.8rem)] leading-[1.06] font-bold tracking-[0.06em] text-ivory">
                   <EditableText
                     as="span"
                     path={`mood.worlds.${n}.title.0`}
@@ -758,52 +796,10 @@ export function Mood() {
                   label={`World ${n + 1} Description`}
                   className="mt-4 text-[0.98rem] leading-[1.76] text-ivory/75 sm:mt-5 sm:text-[1.02rem] sm:leading-[1.8]"
                 />
-                <div className="mt-5 flex flex-wrap gap-2 sm:mt-6" aria-hidden>
-                  {w.swatches.map((c) => (
-                    <span key={c} className="h-9 w-7 border border-brass/30 sm:h-10 sm:w-8" style={{ background: c }} />
-                  ))}
-                </div>
               </div>
             </Reveal>
           ))}
         </div>
-        <Reveal className="mt-16 text-center sm:mt-24">
-          <EditableText
-            as="p"
-            path={`mood.worlds.${lastIdx}.pill`}
-            value={last.pill}
-            label="Colour Palette Eyebrow"
-            className="eyebrow"
-          />
-          <h3 className="mt-3 font-display text-[clamp(1.6rem,4vw,2.8rem)] font-bold tracking-[0.06em] text-ivory">
-            <EditableText
-              as="span"
-              path={`mood.worlds.${lastIdx}.title.0`}
-              value={last.title[0] ?? ""}
-              label="Colour Title Word 1"
-            />{" "}
-            <EditableText
-              as="span"
-              path={`mood.worlds.${lastIdx}.title.1`}
-              value={last.title[1] ?? ""}
-              label="Colour Title Word 2"
-              className="brass-text"
-            />
-          </h3>
-          <EditableText
-            as="p"
-            multiline
-            path={`mood.worlds.${lastIdx}.text`}
-            value={last.text}
-            label="Colour & Lighting Description"
-            className="mx-auto mt-4 max-w-2xl text-[0.98rem] leading-[1.76] text-ivory/75 sm:mt-5 sm:text-[1.02rem] sm:leading-[1.8]"
-          />
-          <div className="mx-auto mt-8 flex h-16 max-w-4xl border border-brass/40 p-1 sm:mt-10 sm:h-28 sm:p-1.5" aria-hidden>
-            {last.swatches.map((c) => (
-              <span key={c} className="flex-1" style={{ background: c }} />
-            ))}
-          </div>
-        </Reveal>
       </div>
     </section>
   );
@@ -817,7 +813,7 @@ export function Technical() {
   return (
     <section
       id="technical"
-      data-section="TECHNICALITIES"
+      data-section="THE GAME'S CURRENCY"
       className="velvet-ground relative px-4 py-16 sm:px-6 sm:py-24 md:py-32"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-16">
@@ -936,14 +932,16 @@ function Reserved({
 export function DirectorNotes() {
   const { data } = useAdmin();
   const d = data.directorNotes;
+  const portraitUrl = data.images.directorPortrait;
+  const portraitSlides = data.images.galleries["images.directorPortrait"] ?? [];
 
   return (
     <section
-      id="director-notes"
-      data-section="DIRECTOR NOTES"
-      className="relative bg-night px-4 py-16 sm:px-6 sm:py-24 md:py-32"
+      id="my-ichha"
+      data-section="ABOUT ME AND MY ICHHĀ"
+      className="velvet-ground relative px-4 py-16 sm:px-6 sm:py-24 md:py-32"
     >
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-6xl">
         <SectionHead
           eyebrow={d.eyebrow}
           title={d.title}
@@ -953,60 +951,19 @@ export function DirectorNotes() {
           titlePath="directorNotes.title"
           introPath="directorNotes.intro"
         />
-        <Reveal className="parchment relative mx-auto mt-10 max-w-2xl px-6 py-9 text-center sm:mt-14 sm:px-14 sm:py-12">
-          <EditableText
-            as="p"
-            path="directorNotes.note.title"
-            value={d.note.title}
-            label="Director Note Title"
-            className="engraved text-[0.68rem] tracking-[0.28em] text-ink-soft sm:text-[0.7rem] sm:tracking-[0.32em]"
-          />
-          <EditableText
-            as="p"
-            multiline
-            path="directorNotes.note.text"
-            value={d.note.text}
-            label="Director Note Body"
-            className="mt-4 font-serif text-[1.15rem] italic leading-relaxed text-ink sm:mt-5 sm:text-[1.3rem]"
-          />
-          <p className="mt-6 font-serif text-[1.45rem] italic text-ink-soft sm:mt-8 sm:text-[1.6rem]">— ✦ —</p>
-        </Reveal>
-        <div className="mt-10 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-5">
-          {d.prompts.map((p, idx) => (
-            <Reserved key={p.title + idx} {...p} basePath={`directorNotes.prompts.${idx}`} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function Director() {
-  const { data } = useAdmin();
-  const d = data.director;
-  const portraitUrl = data.images.directorPortrait;
-  const portraitSlides = data.images.galleries["images.directorPortrait"] ?? [];
-
-  return (
-    <section
-      id="director"
-      data-section="DIRECTOR"
-      className="velvet-ground relative px-4 py-16 sm:px-6 sm:py-24 md:py-32"
-    >
-      <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-14">
-        <div className="min-w-0">
-          <SectionHead
-            eyebrow={d.eyebrow}
-            title={d.title}
-            intro={d.intro}
-            eyebrowPath="director.eyebrow"
-            titlePath="director.title"
-            introPath="director.intro"
-          />
+        <div className="mt-10 grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-14">
           <Reveal
             mode="light"
-            className="wood relative mx-auto mt-8 flex aspect-[4/5] max-w-[16rem] items-center justify-center overflow-hidden border border-brass/40 outline-1 outline-brass/20 outline-offset-[-10px] sm:mt-10 sm:max-w-xs md:mx-0"
+            className="frame-carved relative mx-auto flex aspect-[4/5] w-full max-w-[16rem] items-center justify-center overflow-hidden border border-brass/40 p-3 sm:max-w-xs md:mx-0"
           >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-[7px] z-30 border border-brass/55"
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-[11px] z-30 border border-brass/20"
+            />
             <ImageEditButton
               label="Director Portrait Image"
               urlPath="images.directorPortrait"
@@ -1036,11 +993,20 @@ export function Director() {
               </>
             )}
           </Reveal>
-        </div>
-        <div className="grid gap-4 self-end sm:grid-cols-2 sm:gap-5">
-          {d.blocks.map((b, idx) => (
-            <Reserved key={b.title + idx} {...b} basePath={`director.blocks.${idx}`} />
-          ))}
+          <div className="space-y-5 text-[1rem] leading-[1.78] text-ivory/80 sm:text-[1.05rem] sm:leading-[1.8]">
+            {d.paragraphs.map((paragraph, index) => (
+              <Reveal key={index} delay={index * 80}>
+                <EditableText
+                  as="p"
+                  multiline
+                  path={`directorNotes.paragraphs.${index}`}
+                  value={paragraph}
+                  label={`My ICHHA Paragraph ${index + 1}`}
+                  className={index === 0 ? "drop-cap" : undefined}
+                />
+              </Reveal>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -1084,28 +1050,52 @@ export function Ending() {
           onClick={registerBrandClick}
           className="mt-4 select-none font-display text-[clamp(2.6rem,11vw,5.5rem)] font-bold tracking-[0.08em] brass-text sm:mt-5"
         >
-          ICHHA
+          THE END
         </p>
+        <blockquote className="mx-auto mt-5 max-w-2xl sm:mt-7">
+          <EditableText
+            as="p"
+            multiline
+            path="tribute.quote"
+            value={data.tribute.quote}
+            label="Ending Quote"
+            className="font-serif text-[clamp(1.35rem,3vw,2rem)] italic leading-[1.45] text-ivory"
+          />
+          <p className="mt-3 engraved text-[0.68rem] text-brass/80 sm:mt-4 sm:text-[0.72rem]">
+            <span aria-hidden="true">— </span>
+            <EditableText
+              as="span"
+              path="tribute.attribution"
+              value={data.tribute.attribution}
+              label="Ending Quote Attribution"
+            />
+          </p>
+        </blockquote>
         <EditableText
           as="p"
           multiline
           path="ending.lead"
           value={e.lead}
           label="Ending Lead"
-          className="mt-4 lead-serif text-[1.12rem] text-ivory/80 sm:mt-5 sm:text-[1.25rem]"
+          className="mt-5 max-w-2xl border border-dashed border-brass/55 px-5 py-4 engraved text-[0.82rem] leading-[1.8] text-brass/85 sm:mt-7 sm:px-7 sm:py-5 sm:text-[0.88rem]"
         />
         <EditableText
           as="p"
-          path="ending.pill"
-          value={e.pill}
-          label="Ending Pill"
-          className="mt-5 engraved text-[0.65rem] tracking-[0.28em] text-brass sm:mt-6 sm:text-[0.68rem] sm:tracking-[0.34em]"
+          multiline
+          path="ending.closingLine"
+          value={e.closingLine}
+          label="Ending Closing Line"
+          className="mt-6 font-serif text-[clamp(1.35rem,3.2vw,2.1rem)] font-semibold italic leading-[1.35] text-brass-light drop-shadow-[0_0_22px_oklch(0.88_0.12_70/.55)] sm:mt-8"
         />
-        <div className="mt-8 inline-flex items-center gap-2 sm:mt-10">
+        <div className="mt-5 inline-flex items-center gap-2 sm:mt-6">
           <a href="#game" className="brass-button">
             {e.button}
           </a>
-          <EditBadge path="ending.button" value={e.button} label="Back to Top Button" />
+          <EditBadge
+            path="ending.button"
+            value={e.button}
+            label="Back to Top Button"
+          />
         </div>
       </Reveal>
       <ActDivider className="absolute inset-x-4 bottom-8 sm:relative sm:inset-auto sm:mt-20 md:absolute md:inset-x-4 md:bottom-8 md:mt-0" />

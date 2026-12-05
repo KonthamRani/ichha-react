@@ -8,7 +8,6 @@ import { Programme } from "@/components/ichha/Programme";
 import { ActDivider } from "@/components/ichha/Ornament";
 import {
   Characters,
-  Director,
   DirectorNotes,
   Ending,
   Episodes,
@@ -26,10 +25,14 @@ export const Route = createFileRoute("/")({
         content:
           "ICHHA: a Telugu anthology series about an experience-based game that turns fifteen minutes into fifteen hours of desire.",
       },
-      { property: "og:title", content: "ICHHA — An experience beyond imagination" },
+      {
+        property: "og:title",
+        content: "ICHHA — An experience beyond imagination",
+      },
       {
         property: "og:description",
-        content: "Four lives. Four stories. One game that trades time for experience.",
+        content:
+          "Four lives. Four stories. One game that trades time for experience.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -53,7 +56,11 @@ function Index() {
     setEntered(true);
     window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
     requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: "instant" as ScrollBehavior,
+      });
     });
   };
 
@@ -70,7 +77,6 @@ function Index() {
         <Mood />
         <Technical />
         <DirectorNotes />
-        <Director />
         <Ending />
         <AdminUI />
       </main>
